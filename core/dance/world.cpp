@@ -20,7 +20,7 @@ const Info& danceInfo()
             { "busy", "Busyness", kKnob, inRules, 0, 100, 55, "Sparse|Light|Full|Packed", "How full the patterns are when they think of a new one." },
             { "swing", "Swing", kKnob, inRules, 0, 100, 10, "%", "Delays every second sixteenth. The MIDI swings too." },
             { "drift", "Genre drift", kKnob, inRules, 0, 100, 50, "Loyal|Slow|Restless|Fickle", "How soon someone gets bored of the genre and talks the others into another. At 0 they stick to the one you set." },
-            { "guests", "Guests", kKnob, inRules, 0, 100, 50, "guests", "How many people come to the front door. At 0 nobody does." },
+            { "guests", "Guests", kKnob, inRules, 0, 100, 50, "guests", "How many people come to the front door. At 0 nobody does. A few of them end up asleep on the sofa. The pizza comes whether anyone's visiting or not." },
             { "lev4", "Mic", kKnob, inRules, 0, 100, 72, "db40", "Level of the kitchen mic." },
             { "out", "Output", kKnob, inRules, 0, 100, 75, "db30", "Overall level." },
             { "genre", "Starting genre", kPick, inTop, 0, 9, 0, "Techno|House|Trance|Hard Dance|Drum and Bass|Jungle|Dubstep|Ambient|Trip Hop|IDM", "The genre the night starts in. Changing it moves everyone over at the next four bars. After that they get bored and change by themselves: see Genre drift." },

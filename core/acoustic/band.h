@@ -1,4 +1,5 @@
-// The instruments of the Ravi and Otto houses, all worked out from how each one makes its sound. Nothing here is a recording.
+// The instruments of every house from Ravi on. Most of the real ones are recordings now, played by Take. What follows works each one out from how it makes its
+// sound. It's used for whatever isn't recorded: circuits, voices, animals, and anything whose recording is missing.
 //   Strings (sitar, tanpura, oud, qanun): a pluck going round a loop as long as the string. The sitar and tanpura have a wide, nearly flat
 //   bridge that the string keeps grazing, which is where the buzz comes from: here, the string gets a little shorter whenever it swings that way.
 //   Flutes (bansuri, nay): a column of air, with the breath that never quite becomes sound.
@@ -39,7 +40,7 @@ struct Pluck
     void start (const Event& e, float seconds, float sr, float jawari, float detune, uint32_t seed)
     {
         if (d.empty()) d.assign ((size_t) kSize, 0.0f); std::fill (d.begin(), d.end(), 0.0f); on = ringing = true; age = 0; w = 0; lp = dc = xp = exLp = 0; h.s = seed | 1; who = e.who; kind = e.ins; secs = seconds; line.start (e, seconds); spread = detune; const float v = e.vel / 127.0f, f = midiHz (line.to);
-        struct Make { float ring, bright, buzz, pick, level; }; static constexpr Make make[10] = { { 5.2f, 0.94f, 0.55f, 0.10f, 0.62f } /* sitar */, { 2.4f, 0.93f, 0.40f, 0.09f, 0.32f } /* its high strings */, { 9.0f, 0.95f, 1.0f, 0.42f, 0.15f } /* tanpura */, {}, {}, { 2.2f, 0.76f, 0, 0.17f, 0.40f } /* oud */, { 3.0f, 0.95f, 0, 0.13f, 0.74f } /* qanun */, { 2.8f, 0.90f, 0, 0.15f, 0.40f } /* bouzouki */, { 9.0f, 0.88f, 0, 0.12f, 0.36f } /* piano */, { 1.5f, 0.56f, 0, 0.20f, 0.33f } /* double bass */ }; const auto& m = make[kind == iBouzouki ? 7 : kind == iPiano ? 8 : kind == iBass ? 9 : std::min (kind, 6)];
+        struct Make { float ring, bright, buzz, pick, level; }; static constexpr Make make[12] = { { 5.2f, 0.94f, 0.55f, 0.10f, 0.62f } /* sitar */, { 2.4f, 0.93f, 0.40f, 0.09f, 0.32f } /* its high strings */, { 9.0f, 0.95f, 1.0f, 0.42f, 0.15f } /* tanpura */, {}, {}, { 2.2f, 0.76f, 0, 0.17f, 0.40f } /* oud */, { 3.0f, 0.95f, 0, 0.13f, 0.74f } /* qanun */, { 2.8f, 0.90f, 0, 0.15f, 0.40f } /* bouzouki */, { 9.0f, 0.88f, 0, 0.12f, 0.36f } /* piano */, { 1.5f, 0.56f, 0, 0.20f, 0.33f } /* double bass */, { 5.5f, 0.92f, 0, 0.13f, 0.42f } /* electric guitar */, { 4.0f, 0.84f, 0, 0.11f, 0.46f } /* electric bass, with a pick */ }; const auto& m = make[kind == iGuitar ? 10 : kind == iLowGuitar ? 11 : kind == iBouzouki ? 7 : kind == iPiano ? 8 : kind == iBass ? 9 : std::min (kind, 6)];
         const float dull = 1 - 0.75f * e.dull, ring = m.ring * std::pow (220 / f, 0.35f) * (0.4f + 0.6f * dull); block = 1 - 0.0004f * 48000 / sr; damp = 1 - std::pow (1 - std::clamp (m.bright * (0.82f + 0.18f * v) * (0.6f + 0.4f * dull), 0.2f, 0.97f), 48000 / sr); tune (f, sr); keep = std::pow (10.0f, -3 / (ring * f)); graze = m.buzz * jawari * (kind == iTanpura ? 1.35f : 2.0f); peak = bl = bb = 0; bk = 0.1f; fall = std::exp (-1 / (0.05f * sr)); shine = 1; buzz = m.buzz * jawari * 0.0042f * sr / 48000 * std::min (3.0f, lenTo / 100); gain = m.level * std::pow (v, 1.2f); comb = std::max (2.0f, lenTo * m.pick); hit = kind == iOud ? 0.10f : kind == iBass ? 0.16f : 0.05f; exK = 1 - std::pow (1 - std::clamp (0.05f + m.bright * m.bright * (0.25f + 0.6f * v) * dull, 0.05f, 0.95f), 48000 / sr); left = std::max (1, (int) (seconds * sr)); env = 1; power = 1; len = lenTo; burst = (int) len;
     }
     /** The filter in the loop delays things a little, so the string is made shorter by as much. */
@@ -72,6 +73,12 @@ struct Reed    // the two flutes; neither has a reed, but both have somebody's b
     }
 };
 
+} // namespace acoustic
+#include "studio.h"
+#include "../loulie/loulie_dsp.h"
+#include "take.h"
+namespace acoustic
+{
 /** Everything that goes on sounding for as long as somebody keeps at it: bows, bellows, bags, breath and oscillators. */
 struct Hold_
 {
@@ -88,8 +95,9 @@ struct Hold_
             { 0.018f, 0.04f, 4200, 0.165f, 3, { -7, 6, 1200 }, { 0.8f, 0.8f, 0.3f }, true, 2, { 620, 1900, 0, 0 }, { 2, 2, 1, 1 }, { 0.5f, 0.4f, 0, 0 } } /* accordion */, { 0.012f, 0.05f, 1500, 0.13f, 2, { -4, 1200, 0 }, { 1, 0.6f, 0 }, true, 1, { 260, 0, 0, 0 }, { 2, 1, 1, 1 }, { 0.6f, 0, 0, 0 } } /* and its left hand */, {}, {},
             { 3.0f, 3.5f, 9000, 0.10f, 2, { 0, 0, 0 }, { 1, 0.7f, 0 }, false, 0, {}, {}, {} } /* sine waves */, { 0.8f, 1.3f, 3600, 0.46f, 1, { 0, 0, 0 }, { 1, 0, 0 }, false, 3, { 640, 1080, 2650, 0 }, { 7, 9, 10, 1 }, { 1.6f, 1.0f, 0.35f, 0 } } /* a voice */,
             { 1.3f, 1.8f, 2600, 0.25f, 2, { -1.2f, 1.4f, 0 }, { 0.7f, 0.7f, 0 }, false, 3, { 220, 370, 950, 0 }, { 5, 5, 3, 1 }, { 0.9f, 0.8f, 0.5f, 0 } } /* viola */, { 3.5f, 5.0f, 9000, 0.12f, 3, { 0, 0, 0 }, { 1, 0.6f, 0.4f }, false, 0, {}, {}, {} } /* a bowed gong */,
-            { 0.030f, 0.05f, 2300, 0.32f, 1, { 0, 0, 0 }, { 1, 0, 0 }, false, 4, { 330, 560, 1350, 2500 }, { 2, 3, 3, 4 }, { 0.5f, 1.2f, 0.7f, 0.45f } } /* tenor sax */ };
-        const auto& m = make[kind == iTenor ? 12 : std::clamp (kind - iFiddle, 0, 11)]; up = 1 - std::exp (-1 / (m.up * 0.4f * sr)); down = 1 - std::exp (-1 / (m.down * 0.4f * sr)); lpK = 1 - std::exp (-kTau * m.cut * (0.55f + 0.6f * vel) * (1 - 0.6f * e.dull) / sr); gain = m.gain; voices = m.n; for (int i = 0; i < 3; ++i) { cents[i] = std::exp2 (m.c[i] / 1200); mix[i] = m.m[i]; } narrow = m.narrow; bodies = m.nb; for (int i = 0; i < bodies; ++i) body[i].set (sr, m.hz[i], m.q[i], m.g[i]);
+            { 0.030f, 0.05f, 2300, 0.32f, 1, { 0, 0, 0 }, { 1, 0, 0 }, false, 4, { 330, 560, 1350, 2500 }, { 2, 3, 3, 4 }, { 0.5f, 1.2f, 0.7f, 0.45f } } /* tenor sax */,
+            { 0.014f, 0.04f, 4300, 0.17f, 2, { 0, 3, 0 }, { 0.9f, 0.5f, 0 }, true, 3, { 870, 1750, 2900, 0 }, { 2, 2, 3, 1 }, { 0.7f, 0.7f, 0.5f, 0 } } /* mouth organ */ };
+        const auto& m = make[kind == iHarp ? 13 : kind == iTenor ? 12 : std::clamp (kind - iFiddle, 0, 11)]; up = 1 - std::exp (-1 / (m.up * 0.4f * sr)); down = 1 - std::exp (-1 / (m.down * 0.4f * sr)); lpK = 1 - std::exp (-kTau * m.cut * (0.55f + 0.6f * vel) * (1 - 0.6f * e.dull) / sr); gain = m.gain; voices = m.n; for (int i = 0; i < 3; ++i) { cents[i] = std::exp2 (m.c[i] / 1200); mix[i] = m.m[i]; } narrow = m.narrow; bodies = m.nb; for (int i = 0; i < bodies; ++i) body[i].set (sr, m.hz[i], m.q[i], m.g[i]);
         if (kind == iSine) cents[1] = 1 + 0.25f / midiHz (line.to) * (1 + e.orn); if (kind == iGong) { cents[1] = 1.483f; cents[2] = 2.127f; }
     }
     float tick (float sr)
@@ -128,7 +136,7 @@ struct Skin
             group = 5; pan = 0.05f; const float f = 86 * std::exp2 (e.slide / 12); if (k == 42) { ring (760, 0.4f, 0.03f, sr); ring (1330, 0.3f, 0.02f, sr); hiss (0.9f, 0.012f, 0.9f, 0.3f, sr); } else { const float a = k == 36 ? 1.0f : 0.62f; ring (f, 1.15f * a, 0.26f, sr); ring (f * 1.59f, 0.55f * a, 0.15f, sr); ring (f * 2.14f, 0.3f * a, 0.1f, sr); ring (f * 2.92f, 0.16f * a, 0.06f, sr); hiss (0.5f, 0.014f, 0.35f, 0.04f, sr); } bend = -1.2f; bendT = 0.05f; gain *= 0.62f;
         }
         else if (e.ins == iBongo) { group = 6; const float f = k == 36 ? 215.0f : k == 38 ? 320.0f : 470.0f; ring (f, 0.8f, k == 38 ? 0.14f : 0.22f, sr); ring (f * 1.62f, 0.3f, 0.09f, sr); ring (f * 2.3f, 0.16f, 0.05f, sr); hiss (0.35f, 0.012f, 0.6f, 0.1f, sr); gain *= 0.5f; }
-        else if (e.ins == iKit)
+        else if (e.ins == iKit || e.ins == iHard)
         {
             group = 0; switch (k)
             {
@@ -143,7 +151,7 @@ struct Skin
                 case kRide: { const float ping = 1 - 0.6f * e.dull; ring (437, 0.05f, 0.9f, sr); ring (1043, 0.06f, 1.0f, sr); ring (2791, 0.16f * ping, 0.55f, sr); ring (4127, 0.15f * ping, 0.45f, sr); ring (6053, 0.11f, 0.5f, sr); ring (8377, 0.07f, 0.35f, sr); hiss (0.17f, 0.85f, 1.0f, 0.62f, sr); pan = 0.32f; break; }
                 default: ring (192, 0.55f, 0.13f, sr); ring (338, 0.34f, 0.09f, sr); ring (560, 0.12f, 0.05f, sr); hiss (0.75f, 0.13f, 0.75f, 0.18f, sr); pan = -0.05f; break;
             }
-            gain *= 1.15f;
+            gain *= 1.15f; if (e.ins == iHard) { if (k == kKick) { ring (2900, 0.80f, 0.018f, sr); ring (4700, 0.42f, 0.013f, sr); noise += 0.35f; amp[0] *= 1.25f; } else if (k == kSnare) { noise *= 1.5f; nFall = std::exp (-1 / (0.22f * 0.35f * sr)); amp[0] *= 1.5f; amp[1] *= 1.3f; } else if (k == kHatShut) noise *= 1.3f; gain *= 1.12f; }
         }
         else if (e.ins == iPrepared)
         {   // a piano string with something wedged in it is half a gong and half a wood block
@@ -213,9 +221,9 @@ struct Tape
 struct Creature
 {
     int t = 1 << 30, len = 1, kind = 0; float hz = 500, ph = 0, ph2 = 0, vel = 0, lp = 0, s1 = 0, s2 = 0; Hiss h;
-    void go (const Event& e, float secs, float sr) { t = 0; kind = e.ins; hz = midiHz ((float) e.note + e.fine); vel = e.vel / 127.0f; const float fixed = kind == xMonkey ? 0.95f : kind == xSlam ? 0.6f : kind == xThud ? 0.3f : kind == xSeeds ? 0.8f : kind >= xBark ? longest (kind) : secs; len = std::max (1, (int) (fixed * sr)); h.s = (uint32_t) (e.step * 7919 + 13); s1 = s2 = lp = 0; }
+    void go (const Event& e, float secs, float sr) { t = 0; kind = e.ins; hz = midiHz ((float) e.note + e.fine); vel = e.vel / 127.0f; const float fixed = kind == xMonkey ? 0.95f : kind == xSlam ? 0.6f : kind == xThud ? 0.3f : kind == xSeeds ? 0.8f : kind == xShout ? secs : kind >= xBark ? longest (kind) : secs; len = std::max (1, (int) (fixed * sr)); h.s = (uint32_t) (e.step * 7919 + 13); s1 = s2 = lp = 0; }
     /** The noises of the houses that have visitors. Lengths in seconds. */
-    static float longest (int k) { switch (k) { case xBark: return 0.34f; case xGlass: return 0.7f; case xCheer: return 2.4f; case xBoil: return 1.4f; case xCluck: return 0.5f; case xBubble: return 1.5f; case xSnore: return 2.2f; case xLaugh: return 1.1f; case xStep: return 0.12f; case xHum: return 3.2f; case xPoet: return 2.1f; case xSnap: return 0.10f; case xMatch: return 0.8f; case xCough: return 0.5f; case xWings: return 0.55f; case xGrowl: return 1.6f; case xSquelch: return 0.5f; case xPurr: return 2.6f; case xRoar: return 1.7f; case xScan: return 0.7f; default: return 0; } }
+    static float longest (int k) { switch (k) { case xBark: return 0.34f; case xGlass: return 0.7f; case xCheer: return 2.4f; case xBoil: return 1.4f; case xCluck: return 0.5f; case xBubble: return 1.5f; case xSnore: return 2.2f; case xLaugh: return 1.1f; case xStep: return 0.12f; case xHum: return 3.2f; case xPoet: return 2.1f; case xSnap: return 0.10f; case xMatch: return 0.8f; case xCough: return 0.5f; case xWings: return 0.55f; case xGrowl: return 1.6f; case xSquelch: return 0.5f; case xPurr: return 2.6f; case xRoar: return 1.7f; case xScan: return 0.7f; case xHowl: return 3.6f; case xSizzle: return 1.6f; case xMiaow: return 0.7f; case xShout: return 0; default: return 0; } }
     float more (float s, float u, float n, float sr)
     {
         const float env = std::min (1.0f, s / 0.015f) * std::min (1.0f, (1 - u) * 5); auto band = [&] (float x, float f, float q) { const float k = 2 * std::sin (3.14159265f * std::min (0.2f, f / sr)); s1 += k * s2; s2 += k * (x - s1 - q * s2); return s2; }; auto buzz = [&] (float f) { ph += f / sr; if (ph >= 1) ph -= 1; return 2 * ph - 1; };
@@ -238,6 +246,17 @@ struct Creature
             case xPurr: { const float q = std::fmod (s * 25, 1.0f); return 0.30f * vel * std::sin (3.1416f * std::fmod (u * 2, 1.0f)) * std::exp (-q * 5) * band (n + 0.4f, 170, 0.5f); }
             case xRoar: { const float e = std::min (1.0f, s / 0.12f) * std::min (1.0f, (1 - u) * 2.2f); return 0.62f * vel * e * (0.7f + 0.3f * std::sin (s * 190)) * band (buzz (hz * (1.25f - 0.45f * u)) + 0.6f * n, 720 - 380 * u, 0.35f); }
             case xScan: { const float q = std::fmod (s, 0.175f); return q < 0.05f ? 0.13f * vel * std::sin (kTau * hz * (s < 0.35f ? 1.0f : 1.335f) * s) : 0.0f; }
+            case xHowl:
+            {   // up to the note, along it for a while, wavering, and down again. The mouth closes at the end
+                const float up = std::min (1.0f, s / 0.55f), down = std::max (0.0f, (u - 0.72f) / 0.28f), f = hz * (0.62f + 0.38f * std::sin (1.5708f * up)) * (1 - 0.30f * down * down) * (1 + 0.012f * std::sin (s * 31) * up); ph2 += f / sr; if (ph2 >= 1) ph2 -= 1; const float a = kTau * ph2, e = std::min (1.0f, s / 0.18f) * std::min (1.0f, (1 - u) * 3.5f); return 0.30f * vel * e * (std::sin (a) + 0.42f * std::sin (2 * a) + 0.16f * std::sin (3 * a) + 0.10f * band (n, f * 2, 0.3f));
+            }
+            case xSizzle: { lp += 0.6f * (n - lp); const float w = 0.55f + 0.45f * std::sin (s * 61) * std::sin (s * 23.7f), pop = std::exp (-std::fmod (s * 7 + 0.7f * std::sin (s * 11), 1.0f) * 30); return 0.12f * vel * std::sin (3.1416f * std::sqrt (u)) * (n - lp) * (w + 1.4f * pop); }
+            case xShout:
+            {   // from the bottom of the throat: a voice with another half as fast underneath, a lot of air, a mouth opening and shutting, and a microphone that can't cope
+                const float syl = s * 5.4f, q = syl - std::floor (syl), w = 0.5f + 0.5f * std::sin (std::floor (syl) * 12.9898f + hz), f = hz * (1.35f - 0.35f * u + 0.10f * w), a = buzz (f), rough = 0.62f + 0.38f * std::sin (kTau * f * 0.5f * s) * std::sin (s * 71); const float open = 0.45f + 0.55f * std::sin (3.1416f * std::min (1.0f, q * 1.2f)); lp += 0.55f * (n - lp);
+                const float x = band ((a * 0.9f + 0.75f * lp) * rough, 520 + 700 * w * open, 0.55f); return 0.34f * vel * std::min (1.0f, s / 0.02f) * std::min (1.0f, (1 - u) * 6) * tanhFast (3.4f * x * open);
+            }
+            case xMiaow: { const float f = hz * (1 + 0.38f * std::sin (3.1416f * std::min (1.0f, u * 1.15f)) - 0.12f * u); return 0.34f * vel * std::sin (3.1416f * std::pow (u, 0.7f)) * band (buzz (f) + 0.08f * n, 900 + 1500 * std::sin (3.1416f * u), 0.35f); }
             case xWings: { const float q = std::fmod (s * 13, 1.0f); lp += 0.25f * (n - lp); return 0.30f * vel * env * (1 - u) * std::sin (3.1416f * q) * lp; }
             default: return 0.4f * vel * std::exp (-s * 45) * (std::sin (kTau * 95 * s) + 0.25f * n);
         }
@@ -286,14 +305,56 @@ struct Murmur
     }
 };
 
+/** Somebody singing. It's the voice from Loulie Jean, one of our other instruments: a little puff of sound for every time the throat opens, shaped by five
+    resonances. Here the tune, the slides and the sway come from Line, and the vowel opens as a note gets going and closes as it ends. */
+struct Singer
+{
+    loulie::FofVoice fof; loulie::Biquad hp, lp; loulie::Rng rng; loulie::SmoothRandom drift, jitter, shimmer; Line line; int who = 0, left = 0, age = 0, tick_ = 0, every = 48, n = 0; bool on = false;
+    float sr = 48000, f0 = 220, to = 220, amp = 0, ampTo = 0, env = 0, up = 0.01f, down = 0.01f, norm = 1, vel = 0.5f, vowel = 0.1f, aim = 0.5f, secs = 1, pk = 0.01f, ak = 0.01f;
+    void prepare (float r, uint32_t seed)
+    {
+        sr = r; fof.Init (sr); fof.SetGrain (0.016f); fof.SetAttack (0.0018f + 0.0035f * 0.3f); hp.HighPass (1200, 0.707f, sr); lp.LowPass (6000, 0.707f, sr); hp.z1 = hp.z2 = lp.z1 = lp.z2 = 0; every = std::max (1, (int) std::lround (sr / 1000)); const float cr = sr / (float) every; rng.s = seed * 2654435761u + 1u; drift.Init (0.45f, cr, seed * 31u + 1234567u); jitter.Init (0.012f, cr, seed * 37u + 7654321u); shimmer.Init (0.01f, cr, seed * 43u + 5647382u); pk = loulie::Coef (0.003f, sr); ak = loulie::Coef (0.002f, sr); on = false; amp = ampTo = env = 0;
+    }
+    void start (const Event& e, float s, uint32_t seed) { who = e.who; secs = s; vel = e.vel / 127.0f; line.start (e, s); left = std::max (1, (int) (s * sr)); age = tick_ = 0; n = 0; env = 0; vowel = 0.10f; aim = 0.30f + 0.26f * (float) ((seed >> 11) & 255) / 255; f0 = 0; const float cr = sr / (float) every; up = loulie::Coef (std::min (0.16f, 0.12f * s), cr); down = loulie::Coef (std::min (0.16f, 0.05f + 0.1f * s), cr); on = true; }
+    /** On to another note, in the same breath. */
+    void pull (const Event& e, float s, uint32_t seed) { line.pull (e, s); left = std::max (1, (int) (s * sr)); age = 0; secs = s; vel += 0.6f * (e.vel / 127.0f - vel); aim = 0.30f + 0.26f * (float) ((seed >> 11) & 255) / 255; }
+    void control()
+    {
+        const float dt = (float) every / sr; const bool singing = left > 0; env += singing ? (1.05f - env) * up : -env * down; env = std::min (env, 1.0f); if (! singing && env < 3e-4f) { on = false; return; }
+        const float rest = (float) left / sr, want = singing && rest > 0.5f ? aim : 0.12f; vowel += (want - vowel) * loulie::Coef (want > vowel ? std::min (1.4f, 0.25f * secs) : 0.45f, 1 / dt);
+        const float d = drift.Process(), j = jitter.Process(), sh = shimmer.Process(), p = line.step (dt) + 0.07f * d + 0.035f * j, hz = loulie::Clamp (loulie::MidiToHz (p), 40.0f, 0.4f * sr); to = hz; if (f0 <= 0) f0 = hz;
+        float F[6], B[6], A[6]; loulie::ComputeFormants (std::clamp (vowel + 0.03f * d, 0.0f, 1.0f), loulie::V_MEZZO, loulie::STYLE_WESTERN, 1.0f, hz, 0.7f * (0.5f + 0.7f * vel), F, B, A); if ((n++ & 3) == 0) { const float w = 1 / std::max (loulie::FormantLevel (hz, F, B, A), 1e-3f); norm = n == 1 ? w : norm + 0.15f * (w - norm); } for (int k = 0; k < 6; ++k) fof.SetFormant (k, F[k], B[k], A[k]);
+        ampTo = 0.125f * env * (0.12f + 0.88f * vel * vel) * (1 + 0.035f * sh) * loulie::DbToAmp (4 * (1 - std::abs (2 * vowel - 1)));
+    }
+    float tick()
+    {
+        if (--tick_ < 0) { tick_ = every - 1; control(); if (! on) return 0; } if (left > 0) --left; f0 += (to - f0) * pk; amp += (ampTo - amp) * ak; float y = fof.Process (f0, amp * norm); const float b = 1 - fof.Phase(); return y + lp.Process (hp.Process (rng.Next())) * 0.0575f * (0.35f + b * b) * amp * 2.2f;      // and the breath, which comes in puffs as well
+    }
+};
+
+/** An amplifier and the box its loudspeaker's in. Everything a player does goes through it together, which is what makes two notes growl at each other. */
+struct Stack
+{
+    float hx = 0, hy = 0, px = 0, env = 0, l1 = 0, l2 = 0, l3 = 0, wool = 0, dx = 0, dy = 0, sr = 48000, amount = -1, gain = 1, bias = 0, hk = 0.99f, lk = 0.4f, trim = 1; Peak box, bark, dip; bool tight = false;
+    void set (float rate, float drive) { if (rate == sr && std::abs (drive - amount) < 0.004f) return; const bool new_ = amount < 0 || rate != sr; sr = rate; amount = drive; tight = drive > 0.62f; gain = std::exp2 (1 + 7.2f * drive); bias = 0.18f; hk = std::exp (-kTau * (tight ? 230.0f : 65.0f) / sr); lk = 1 - std::exp (-kTau * (tight ? 8200.0f : 4300.0f) / sr); trim = 0.44f / (1 + 0.55f * drive); if (new_) { box.set (sr, 118, 2.2f, 1.0f); dip.set (sr, 850, 0.7f, 1.0f); bark.set (sr, tight ? 2700.0f : 2300.0f, tight ? 0.9f : 1.6f, 1.3f); } }
+    float shape (float v) const { v = tanhFast (v + bias) - 0.178f; return tight ? tanhFast (2.6f * v) : v; }
+    float tick (float x)
+    {
+        hy = hk * (hy + x - hx); hx = x; const float in = hy * gain, mid = 0.5f * (in + px); px = in; float y = 0.5f * (shape (mid) + shape (in)); env = std::max (std::abs (hy), env * (1 - 9 / sr)); if (tight) { const float open = std::clamp ((env - 0.0008f) * 700, 0.0f, 1.0f); y *= open; }      // a gate, or it would hiss all night
+        dy = 0.9995f * (dy + y - dx); dx = y; l1 += lk * (dy - l1); l2 += lk * (l1 - l2); l3 += lk * (l2 - l3); if (tight) { wool += 0.05f * 48000 / sr * (l3 - wool); return trim * 1.25f * (1.15f * (l3 - 0.40f * wool) + 0.85f * box.tick (l3) + 1.9f * bark.tick (l3) - 0.50f * dip.tick (l3)); } return trim * (l3 + 0.45f * box.tick (l3) + 0.6f * bark.tick (l3));      // the wool is what's under 400 Hz or so, and heavy guitars leave some of that to the bass. The dip's the one a real amplifier put in the middle when this same guitar went through it
+    }
+};
+
 class Band
 {
 public:
-    float level[kPeople] = { 1, 1, 1, 1 }, out = 1, room = 0.4f, buzz = 0.6f, noises = 0.7f, tape = 0 /* how much comes round again, 0 to 1 */, crowd = 0 /* how many are talking, 0 to 1 */, mains = 0 /* how closely anyone's listening to the light, 0 to 1 */, sa = 62 /* what the tabla is tuned to */, under[Under::kStrings] = {}; bool split = false; const float* ext[5][2] = {};
+    float level[kPeople] = { 1, 1, 1, 1 }, out = 1, room = 0.4f, buzz = 0.6f, noises = 0.7f, tape = 0 /* how much comes round again, 0 to 1 */, crowd = 0 /* how many are talking, 0 to 1 */, mains = 0 /* how closely anyone's listening to the light, 0 to 1 */, amp[4] = {} /* how hard each of them drives an amplifier, 0 for none */, sa = 62 /* what the tabla is tuned to */, under[Under::kStrings] = {}; bool split = false; const float* ext[5][2] = {};
     static constexpr float kMains = 100;      // Hz
-    void prepare (double rate)
+    /** uses: which packs of recordings this house wants, a bit each. Whatever there's no recording for is worked out instead. */
+    void prepare (double rate, uint32_t uses = 0)
     {
-        sr = (float) rate; for (auto& v : string) v.on = false; for (auto& v : skin) v.on = false; for (auto& v : flute) v = Reed(); pet = Creature(); for (auto& c : extra) c = Creature(); for (auto& v : held) v.on = false; for (auto& v : circuit) v.on = false; echo.prepare (sr); heard = 0; talk = Murmur(); talked = lit = tube = 0; hush = true; court.prepare (sr); low.prepare (sr); for (auto& k : own) for (auto& l : k) l.set (0); for (auto& k : late) for (auto& l : k) l.set (0); lim = 1; count = 0; fresh = true;
+        for (int i = 0; i < kPacks; ++i) pcm[i] = (uses >> i) & 1 ? Studio::need (i) : nullptr; for (auto& v : takes) v = Take(); for (auto& h : lastHit) h = 0; for (auto& h : lastNote) h = 0; for (size_t i = 0; i < voice.size(); ++i) voice[i].prepare ((float) rate, 17u + 131u * (uint32_t) i);
+        sr = (float) rate; for (auto& a : stack) a = Stack(); for (auto& v : string) v.on = false; for (auto& v : skin) v.on = false; for (auto& v : flute) v = Reed(); pet = Creature(); for (auto& c : extra) c = Creature(); for (auto& v : held) v.on = false; for (auto& v : circuit) v.on = false; echo.prepare (sr); heard = 0; talk = Murmur(); talked = lit = tube = 0; hush = true; court.prepare (sr); low.prepare (sr); for (auto& k : own) for (auto& l : k) l.set (0); for (auto& k : late) for (auto& l : k) l.set (0); lim = 1; count = 0; fresh = true;
         wood[0].set (sr, 205, 5, 1.5f); wood[1].set (sr, 420, 6, 1.0f); wood[2].set (sr, 98, 4, 2.6f); wood[3].set (sr, 196, 5, 2.2f); wood[4].set (sr, 355, 6, 1.3f); belly[0].set (sr, 92, 3, 0.9f); belly[1].set (sr, 176, 4, 0.7f); belly[2].set (sr, 620, 3, 0.8f);
     }
     int latency() const { return total; } int builtInLatency() const { return 0; }
@@ -301,29 +362,33 @@ public:
     void on (const Event& e, float perStep)
     {
         const float secs = std::max (0.04f, e.len * perStep / sr); const uint32_t seed = (uint32_t) e.step * 2654435761u + e.note * 7919u + (uint32_t) (e.off * 977) * 40503u; hush = false; if (e.fx && e.ins >= xBark) { Creature* c = &extra[0]; for (auto& v : extra) if (v.t >= v.len) { c = &v; break; } *c = Creature(); c->go (e, secs, sr); return; } if (e.fx && e.ins != iBongo) { pet.go (e, secs, sr); return; }
+        if (recorded (e, secs, seed)) return;
+        if (e.ins == iSinger) { if (e.slur) for (auto& v : voice) if (v.on && v.left > 0 && v.who == e.who) { v.pull (e, secs, seed); return; } for (auto& v : voice) if (v.on && v.who == e.who) v.left = std::min (v.left, (int) (0.1f * sr)); Singer* s = &voice[0]; for (auto& v : voice) { if (! v.on) { s = &v; break; } if (v.env < s->env) s = &v; } s->start (e, secs, seed); return; }      // one breath at a time
         if (e.ins >= iSwoop && e.ins <= iHaze) { Circuit* s = &circuit[0]; for (auto& v : circuit) { if (! v.on) { s = &v; break; } if ((float) v.age / (float) v.total > (float) s->age / (float) s->total) s = &v; } s->start (e, secs, sr, seed); return; }
         if (e.ins == iWhistle) { flute[0].start (e, secs, sr); flute[0].kind = iBansuri; who[0] = e.who; return; }
-        if ((e.ins >= iFiddle && e.ins <= iBoxBass) || (e.ins >= iSine && e.ins <= iGong) || e.ins == iTenor) { Hold_* s = nullptr; if (e.slur) for (auto& v : held) if (v.on && v.left > 0 && v.who == e.who && v.kind == e.ins) s = &v; if (s == nullptr) { if (e.ins == iFiddle || e.ins == iPipes || e.ins == iTenor) for (auto& v : held) if (v.on && v.who == e.who && v.kind == e.ins && ! e.dull) v.left = std::min (v.left, 1); s = &held[0]; for (auto& v : held) { if (! v.on) { s = &v; break; } if (v.age > s->age) s = &v; } } s->start (e, secs, sr, seed); return; }
+        if ((e.ins >= iFiddle && e.ins <= iBoxBass) || (e.ins >= iSine && e.ins <= iGong) || e.ins == iTenor || e.ins == iHarp) { Hold_* s = nullptr; if (e.slur) for (auto& v : held) if (v.on && v.left > 0 && v.who == e.who && v.kind == e.ins) s = &v; if (s == nullptr) { if (e.ins == iFiddle || e.ins == iPipes || e.ins == iTenor) for (auto& v : held) if (v.on && v.who == e.who && v.kind == e.ins && ! e.dull) v.left = std::min (v.left, 1); s = &held[0]; for (auto& v : held) { if (! v.on) { s = &v; break; } if (v.age > s->age) s = &v; } } s->start (e, secs, sr, seed); return; }
         if (e.ins == iBansuri || e.ins == iNay) { flute[e.ins == iNay].start (e, secs, sr); who[e.ins == iNay] = e.who; return; }
-        if (e.ins == iTabla || e.ins == iDarbuka || e.ins == iRiq || e.ins == iBodhran || e.ins == iBongo || e.ins == iPrepared || e.ins == iKit) { Skin* s = &skin[0]; for (auto& v : skin) { if (! v.on) { s = &v; break; } if (v.age > s->age) s = &v; } s->start (e, sr, sa, seed); const bool flat = e.note == tTe || e.note == tKe || e.note == tRe; for (auto& v : skin) if (&v != s && v.on && v.group == s->group && v.group > 0 && v.who == e.who) for (auto& f : v.fall) f = std::min (f, std::exp ((flat ? -60.0f : -22.0f) / sr)); return; }    // there's only one skin: a new stroke takes over from the last, and a flat hand stops it
+        if (e.ins == iTabla || e.ins == iDarbuka || e.ins == iRiq || e.ins == iBodhran || e.ins == iBongo || e.ins == iPrepared || e.ins == iKit || e.ins == iHard) { Skin* s = &skin[0]; for (auto& v : skin) { if (! v.on) { s = &v; break; } if (v.age > s->age) s = &v; } s->start (e, sr, sa, seed); const bool flat = e.note == tTe || e.note == tKe || e.note == tRe; for (auto& v : skin) if (&v != s && v.on && v.group == s->group && v.group > 0 && v.who == e.who) for (auto& f : v.fall) f = std::min (f, std::exp ((flat ? -60.0f : -22.0f) / sr)); return; }    // there's only one skin: a new stroke takes over from the last, and a flat hand stops it
         if (e.slur) { Pluck* had = nullptr; for (auto& v : string) if (v.on && v.ringing && v.who == e.who && v.kind == e.ins && (had == nullptr || v.age < had->age)) had = &v; if (had) { had->line.pull (e, secs); had->left = std::max (1, (int) (secs * sr)); return; } }
-        const int courses = e.ins == iQanun || e.ins == iOud || e.ins == iBouzouki || e.ins == iPiano ? 2 : 1; if (e.ins == iSitar || e.ins == iOud || e.ins == iBass) for (auto& v : string) if (v.on && v.who == e.who && v.kind == e.ins) v.ringing = false;       // one string at a time
+        const int courses = e.ins == iQanun || e.ins == iOud || e.ins == iBouzouki || e.ins == iPiano ? 2 : 1; if (e.ins == iSitar || e.ins == iOud || e.ins == iBass || e.ins == iLowGuitar) for (auto& v : string) if (v.on && v.who == e.who && v.kind == e.ins) v.ringing = false;       // one string at a time
         for (int c = 0; c < courses; ++c) { Pluck* s = &string[0]; for (auto& v : string) { if (! v.on) { s = &v; break; } if ((! v.ringing && s->ringing) || (v.ringing == s->ringing && v.age > s->age)) s = &v; } s->start (e, secs, sr, buzz, c ? (e.ins == iQanun ? 3.5f : e.ins == iPiano ? 0.5f : 5.0f) : e.ins == iQanun ? -2.5f : 0.0f, seed + (uint32_t) c * 104729u); if (courses > 1) s->gain *= 0.66f; s->pan = e.ins == iQanun ? (c ? 0.35f : -0.35f) : 0.0f; }
     }
     /** Everyone stops, and the room goes quiet until something is played again. */
-    void quiet() { hush = true; for (auto& v : string) v.ringing = false; for (auto& v : flute) v.left = std::min (v.left, 1); for (auto& v : held) v.left = std::min (v.left, 1); for (auto& v : circuit) if (v.on) v.age = std::max (v.age, v.total - (int) (0.12f * sr)); for (auto& v : skin) for (auto& f : v.fall) f *= std::exp (-14 / sr); }
+    void quiet() { hush = true; for (auto& v : takes) if (v.on) v.stop (0.25f, sr); for (auto& v : voice) v.left = 0; for (auto& v : string) v.ringing = false; for (auto& v : flute) v.left = std::min (v.left, 1); for (auto& v : held) v.left = std::min (v.left, 1); for (auto& v : circuit) if (v.on) v.age = std::max (v.age, v.total - (int) (0.12f * sr)); for (auto& v : skin) for (auto& f : v.fall) f *= std::exp (-14 / sr); }
     /** o[0] is the mix; o[1..4] are the people on their own, before the courtyard. */
     void render (float* const (*o)[2], int n0, int n1, float)
     {
         if (fresh) { fresh = false; for (int i = 0; i < kPeople; ++i) lv[i] = level[i]; og = out; rm = room; }     // nothing to glide from yet
-        const float sm = 50 / sr; court.set (0.5f + 2.6f * room); low.tune (under); static constexpr float side[4] = { -0.34f, 0.3f, 0.08f, -0.05f };
+        const float sm = 50 / sr; court.set (0.5f + 2.6f * room); for (int k = 0; k < 4; ++k) if (amp[k] > 0) stack[k].set (sr, amp[k]); low.tune (under); static constexpr float side[4] = { -0.34f, 0.3f, 0.08f, -0.05f };
         for (int i = n0; i < n1; ++i)
         {
-            float x[4][2] = {}, sitar = 0, oud = 0, deep = 0; int su = 0, ou = 0, du = 2; og += (out - og) * sm; rm += (room - rm) * sm * 0.05f;
+            float x[4][2] = {}, sitar = 0, oud = 0, deep = 0, real = 0, tap = 0; int su = 0, ou = 0, du = 2; og += (out - og) * sm; rm += (room - rm) * sm * 0.05f;
             for (auto& v : string) if (v.on) { const float y = v.tick (sr); if (v.kind == iSitar || v.kind == iChikari) { sitar += y; su = v.who; } else if (v.kind == iOud) { oud += y; ou = v.who; } else if (v.kind == iBass) { deep += y; du = v.who; } else { x[v.who][0] += y * (1 - std::max (0.0f, v.pan)); x[v.who][1] += y * (1 + std::min (0.0f, v.pan)); } }
-            { const float r = low.tick (sitar), b = 0.8f * sitar + wood[0].tick (sitar) + wood[1].tick (sitar) + 0.5f * r; x[su][0] += b + 0.12f * r; x[su][1] += b - 0.12f * r; const float w = 0.55f * oud + wood[2].tick (oud) + wood[3].tick (oud) + wood[4].tick (oud); x[ou][0] += w; x[ou][1] += w; const float u = 0.8f * deep + belly[0].tick (deep) + belly[1].tick (deep) + belly[2].tick (deep); x[du][0] += u; x[du][1] += u; }
+            for (auto& v : takes) if (v.on) { const float y = v.tick (sr); if (v.who >= 4) { tap += y; continue; } if (v.ins == iSitar || v.ins == iChikari) { real += y; su = v.who; } x[v.who][0] += y * (1 - std::max (0.0f, v.pan)); x[v.who][1] += v.yr * (1 + std::min (0.0f, v.pan)); } for (auto& v : voice) if (v.on) { const float y = v.tick(); x[v.who][0] += y; x[v.who][1] += y; }
+            { const float r = low.tick (sitar + 0.8f * real), b = 0.8f * sitar + wood[0].tick (sitar) + wood[1].tick (sitar) + 0.5f * r; x[su][0] += b + 0.12f * r; x[su][1] += b - 0.12f * r; const float w = 0.55f * oud + wood[2].tick (oud) + wood[3].tick (oud) + wood[4].tick (oud); x[ou][0] += w; x[ou][1] += w; const float u = 0.8f * deep + belly[0].tick (deep) + belly[1].tick (deep) + belly[2].tick (deep); x[du][0] += u; x[du][1] += u; }
             for (int f = 0; f < 2; ++f) if (flute[f].on) { const float y = flute[f].tick (sr); x[who[f]][0] += y; x[who[f]][1] += y; } for (auto& v : held) if (v.on) { const float y = v.tick (sr); x[v.who][0] += y; x[v.who][1] += y; } for (auto& v : circuit) if (v.on) v.tick (x[v.who][0], x[v.who][1]); float drum = 0; for (auto& v : skin) if (v.on) { const float y = v.tick (sr); if (v.who >= 4) { drum += y; continue; } x[v.who][0] += y * (1 - std::max (0.0f, v.pan)); x[v.who][1] += y * (1 + std::min (0.0f, v.pan)); }
-            const float d = own[4][0].tick (noises * (pet.tick (sr) + drum + others())); float l = d, r = 0.85f * d, wet = 0.6f * d;
+            for (int k = 0; k < 4; ++k) if (amp[k] > 0) { const float y = stack[k].tick (0.5f * (x[k][0] + x[k][1])); x[k][0] = x[k][1] = y; }
+            const float d = own[4][0].tick (noises * (pet.tick (sr) + drum + tap + others())); float l = d, r = 0.85f * d, wet = 0.6f * d;
             for (int k = 0; k < 4; ++k) { lv[k] += (level[k] - lv[k]) * sm; for (int c = 0; c < 2; ++c) x[k][c] = ext[k][0] ? late[k][c].tick (ext[k][c][i]) * lv[k] : own[k][c].tick (x[k][c] * lv[k]); l += x[k][0] * (1 - std::max (0.0f, side[k])); r += x[k][1] * (1 + std::min (0.0f, side[k])); wet += (k == 3 ? 0.6f : 1.0f) * 0.5f * (x[k][0] + x[k][1]); }
             float tl = 0, tr = 0; if (tape > 0 || heard > 1e-4f) { heard += (tape - heard) * sm; echo.tick (wet * 1.6f * std::min (1.0f, 2 * heard), 0.30f + 0.52f * heard, tl, tr); wet += 0.45f * (tl + tr) * heard; }
             float a, b; court.tick (wet, a, b); const float in = split ? 0.0f : 1.0f, m = 0.10f + 0.62f * rm; float L = 1.15f * (in * l + m * a + 0.8f * heard * tl), R = 1.15f * (in * r + m * b + 0.8f * heard * tr); const float pk = std::max (std::abs (L), std::abs (R)); lim = std::min (lim + (1 - lim) * 5 / sr, pk * lim > 0.92f ? 0.92f / pk : 1.0f); o[0][0][i] = L * lim * og; o[0][1][i] = R * lim * og;
@@ -331,13 +396,36 @@ public:
         }
     }
 private:
+    /** Plays it from a recording, if there is one. False if it has to be worked out. */
+    bool recorded (const Event& e, float secs, uint32_t seed)
+    {
+        if (e.ins >= iSwoop && e.ins <= iHaze) return false; if (Take::struck (e.ins))
+        {
+            int k = e.note; if (e.ins == iRiq) k = k == dSlap || k == dKa ? (int) dTek : k == dRoll ? (int) dJingle : k; else if (e.ins == iDarbuka) k = k == dDum || k == dTek || k == dSlap ? k : (int) dKa; else if (e.ins == iBongo) k = k == 36 || k == 38 ? k : 42; if (e.ins == iKit && k == kBrush && e.orn < 0.5f) k = kTap; const Zone* got[8]; const int n = alike (e.ins, k, 0, e.vel, got); if (n == 0) return false;
+            int c = (int) ((seed >> 9) % (uint32_t) n); auto& was = lastHit[k & 63]; if (n > 1 && c + 1 == was) c = (c + 1) % n; was = c + 1; Take* s = &takes[0]; for (auto& v : takes) { if (! v.on) { s = &v; break; } if (v.age > s->age) s = &v; } *s = Take(); s->beat (e, got[c], pcm[got[c]->pack], sr, sa, 0.10f * ((float) ((seed >> 13) & 255) / 127.5f - 1)); if (e.ins == iKit) { const float a = (float) ((seed >> 5) & 255) / 255, d = (float) ((seed >> 21) & 255) / 255; s->wait = (int) (sr * (k == kRide || k == kHatFoot ? 0.003f * (a + d) : 0.005f * (a + d))); s->gain *= 0.90f + 0.2f * (float) ((seed >> 17) & 255) / 255; } const bool flat = e.ins == iTabla && (k == tTe || k == tKe || k == tRe);
+            if (s->group > 0) for (auto& v : takes) if (&v != s && v.on && v.drum && v.group == s->group && v.who == e.who) v.stop (flat || s->group == 7 ? 0.03f : 0.12f, sr); if (k == kRide || k == kCrash) { Take* old = nullptr; int ringing = 0; if (k == kRide) for (auto& v : takes) if (&v != s && v.on && v.drum && v.z->key == k && v.z->ins == e.ins) { if (v.left > 0) v.down = Take::fall (1.5f, sr); v.left = 0; } /* hitting it again stops some of the ring it had */ for (auto& v : takes) if (v.on && v.drum && v.z->key == k && v.z->ins == e.ins && v.left > 0) { ++ringing; if (old == nullptr || v.age > old->age) old = &v; } if (ringing > 7) old->stop (0.6f, sr); } return true;      // there's only one skin: a new stroke takes over from the last, and a flat hand stops it
+        }
+        const float note = (float) e.note + e.fine; const Zone* some[8]; const int n = alike (e.ins, -1, note, e.vel, some); if (n == 0) return false; int c_ = (int) ((seed >> 9) % (uint32_t) n); auto& was_ = lastNote[e.ins & 63]; if (n > 1 && c_ + 1 == was_) c_ = (c_ + 1) % n; was_ = c_ + 1; const Zone* q = some[c_]; Take* had = nullptr; for (auto& v : takes) if (v.on && ! v.drum && v.left > 0 && v.who == e.who && v.ins == e.ins && (had == nullptr || v.age < had->age)) had = &v; const bool hold = Take::held (e.ins);
+        if (e.slur && had) { if (std::abs (note - had->z->root) < (hold ? 4.5f : 7.5f)) { had->pull (e, secs, sr); return true; } if (hold) { Take* s = spare(); if (s != had) { s->carry (*had, e, q, pcm[q->pack], secs, sr); had->stop (0.05f, sr); return true; } } }
+        if (Take::alone (e.ins) && ! (e.ins == iFiddle && e.dull > 0)) for (auto& v : takes) if (v.on && ! v.drum && v.left > 0 && v.who == e.who && v.ins == e.ins) v.stop (hold ? 0.05f : e.ins == iSitar ? 0.5f : 0.12f, sr);
+        const int courses = e.ins == iOud || e.ins == iBouzouki || e.ins == iQanun ? 2 : 1; for (int c = 0; c < courses; ++c) { Take* s = spare(); *s = Take(); s->start (e, q, pcm[q->pack], secs, sr, courses == 1 ? 0.0f : e.ins == iQanun ? (c ? 3.5f : -2.5f) : (c ? 5.0f : -1.0f), buzz); if (courses > 1) { s->gain *= 0.66f; if (c) s->pos = 0; else s->pos = e.ins == iQanun ? 0.0f : 0.004f * 44100; s->pan = e.ins == iQanun ? (c ? 0.35f : -0.35f) : 0.0f; } }
+        return e.ins != iPrepared && e.ins != iTanpura;      // these two are half recorded and half worked out: the wedge in the string, and the long slow buzz
+    }
+    /** All the recordings that would do, at the strength nearest to the one that's wanted: strokes on one drum, or takes of one note. */
+    int alike (int ins, int key, float note, int vel, const Zone* (&got)[8]) const
+    {
+        const int f = Take::from (ins); int from = -1; const Zone* best = nullptr; float bd = 1e9f; for (auto& q : kZone) if (q.ins == f && pcm[q.pack] != nullptr && (from < 0 || q.pack == from) && (key < 0 ? q.key < 0 : q.key == key)) { from = q.pack; const float a = key < 0 ? std::abs (q.root - note) : 0.0f; if (a < bd) { bd = a; best = &q; } }
+        if (best == nullptr) return 0; int vd = 1000, n = 0; for (int go = 0; go < 2; ++go) for (auto& q : kZone) if (q.ins == f && q.pack == from && q.key == best->key && std::abs (q.root - best->root) < 0.4f) { const int a = q.vel > 0 ? std::abs (q.vel - vel) : 0; if (go == 0) vd = std::min (vd, a); else if (a == vd && n < 8) got[n++] = &q; } return n;
+    }
+    Take* spare() { Take* s = &takes[0]; for (auto& v : takes) { if (! v.on) return &v; if ((v.left == 0 && s->left > 0) || ((v.left == 0) == (s->left == 0) && v.age > s->age)) s = &v; } return s; }
+    std::array<Take, 64> takes; std::array<Singer, 3> voice; int lastNote[64] = {}; const int16_t* pcm[kPacks] = {}; int lastHit[64] = {};
     float others() { float o = 0; for (auto& c : extra) if (c.t < c.len) o += c.tick (sr); const float to = hush ? 0.0f : crowd, glow = hush ? 0.0f : mains, slow = (hush ? 5.0f : 0.6f) / sr; if (to > 0 || talked > 1e-4f) { talked += (to - talked) * slow; o += talk.tick (talked, sr); }
         if (glow > 0 || lit > 1e-4f)
         {   // the ballast of a fluorescent light. Its core tightens twice in every turn of the mains, so on 50 Hz it hums at 100, with a rasp on top
             lit += (glow - lit) * slow; tube += kMains / sr; if (tube >= 1) tube -= 1; const float a = kTau * tube, s = std::sin (a), c = std::cos (a), s2 = 2 * s * c, c2 = 1 - 2 * s * s, s4 = 2 * s2 * c2, c4 = 1 - 2 * s2 * s2; o += 0.085f * lit * (0.5f * s + 0.55f * s2 + 0.22f * (s2 * c + c2 * s) + 0.3f * s4 + 0.12f * (s4 * c2 + c4 * s2) + 0.10f * tanhFast (6 * s4 * s));
         }
         return o; }
-    std::array<Circuit, 26> circuit; Tape echo; float heard = 0;
+    std::array<Stack, 4> stack; std::array<Circuit, 26> circuit; Tape echo; float heard = 0;
     std::array<Hold_, 28> held; std::array<Creature, 7> extra; Murmur talk; float talked = 0, lit = 0, tube = 0; bool hush = true, fresh = true;
     std::array<Pluck, 30> string; std::array<Skin, 14> skin; Reed flute[2]; int who[2] = { 1, 1 }; Creature pet; Court court; Under low; Peak wood[5], belly[3]; Late own[5][2], late[4][2]; float sr = 48000, lv[4] = {}, og = 1, lim = 1, rm = 0.4f; int total = 0; uint32_t count = 0;
 };

@@ -21,7 +21,7 @@ rem No folder given, so CMake downloads JUCE 8.0.4 with Git.
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release || exit /b 1
 :build
 echo Building. This takes a few minutes the first time...
-cmake --build build --target MusicPeople_All dance_tests goldberg_tests oblique_tests acoustic_tests visitors_tests player_tests -- -k 0 > build.log 2>&1
+cmake --build build --target MusicPeople_All dance_tests goldberg_tests oblique_tests acoustic_tests visitors_tests extras_tests news_tests player_tests -- -k 0 > build.log 2>&1
 if errorlevel 1 (
   echo.
   echo The build failed. These are the lines to send back:
@@ -29,7 +29,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Built. Running the engine tests. They take a minute or two...
-for %%t in (dance goldberg oblique acoustic visitors player) do (
+for %%t in (dance goldberg oblique acoustic visitors extras news player) do (
   echo.
   echo %%t:
   build\%%t_tests.exe > build\%%t_tests.log

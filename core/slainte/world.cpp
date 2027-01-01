@@ -31,7 +31,7 @@ const Info& slainteInfo()
             { "house", "Kind of night", kPick, inHidden, 0, 3, 0, "A quiet Tuesday|Lock-in|Rain all day|Two families, one wedding", "" },
             { "lev0", "Nuala level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev1", "Declan level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev2", "Maeve level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev3", "Colm level", kKnob, inLevels, 0, 100, 72, "db40", "" },
             { "mute0", "Nuala mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute1", "Declan mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute2", "Maeve mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute3", "Colm mute", kFlag, inMutes, 0, 1, 0, "", "" },
-            { "guests", "Visitors", kKnob, inRules, 0, 100, 60, "guests", "How many people may drop in. They drink, dance and listen, and anyone who drinks too much falls asleep in the bar. Nobody means nobody." },
+            { "guests", "Visitors", kKnob, inRules, 0, 100, 60, "guests", "How many people may drop in. They dance and listen, and drink whiskey or whatever Podge the barman has left to settle, and anyone who drinks too much falls asleep in the bar. Nobody means nobody." },
         },
         {
             { "New set", acoustic::qNew, 24, "Stop at the end of this part and start another set. It takes two of them to agree." }, { "Livelier", acoustic::qLively, 26, "Put more into it for a while." }, { "Calmer", acoustic::qCalm, 28, "Ease off for a while." }, { "Take five", acoustic::qBreak, 29, "Go and have a break. Somebody has to carry the tune, so they can't all go at once." },

@@ -17,11 +17,11 @@ namespace oblique
 {
 enum Who { Hilda, Aidan, Nell, Wilf, kPeople, Sea = kPeople, kParts };   // the shore outside is a fifth part
 enum Room { rmHilda, rmAidan, rmNell, rSea, rKitchen, rmWilf, kRooms, rNowhere = -1 };
-enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aSit /* in the sea room */, aKitchen, aVisit, aDraw, /* and the cat's own: */ cSit, cSleep, cPerch, cStroll, cBat, cStare, cMug, cEat, cOut, cGift, cHide, cZoom };
+enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aSit /* in the sea room */, aKitchen, aVisit, aDraw, /* and the cat's own: */ cSit, cSleep, cPerch, cStroll, cBat, cStare, cMug, cEat, cOut, cGift, cHide, cZoom, aTidy /* somebody has to */ };
 enum Plan { pNone, pJam, pArgue, pFiddle };
 enum Ask { qNote, qLoop, qFuller, qSparser, qBreak, qBack, qStir, qPeace, qCard, qCat, qDeal /* turn one over yourself, or hand over the one you've got */, kAsks };
-enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sSea, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sDraw, sPuzzled, sOff, sKeep, sTape, sMug, sEaten, sGift, sSpace, kSays };
-enum DiaryLine { dUp, dKettle, dSea, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dShared, dMoves, dYes, dToDeck, dCard, dCardOver, dWeather, dPerch, dOff, dKept, dStroll, dBat, dStare, dMug, dEaten, dFish, dZoom, dNap, dSpace, dLanded, dOldLoop, kDiaryLines, dDealt, dGiven };
+enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sSea, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sDraw, sPuzzled, sOff, sKeep, sTape, sMug, sEaten, sGift, sSpace, sBones, kSays };
+enum DiaryLine { dUp, dKettle, dSea, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dShared, dMoves, dYes, dToDeck, dCard, dCardOver, dWeather, dPerch, dOff, dKept, dStroll, dBat, dStare, dMug, dEaten, dFish, dZoom, dNap, dSpace, dLanded, dOldLoop, kDiaryLines, dDealt, dGiven, dBones, dTidy };
 
 inline constexpr int kFloorY[3] = { 230, 164, 98 };
 struct RoomInfo { int floor, side; };
@@ -110,8 +110,10 @@ struct Person : Body
     int card = -1, cardUntil = 0, held = -1 /* drawn, but not back at the instrument yet */, lastCard = 0, avoid = -1, wrong = -99, echo = -1, waitUntil = 0;
     Loop loop;
 };
-/** Cuddy, after St Cuthbert. He has his own dice, so whatever he does only changes the people's day where he gets in the way. */
+/** Dinah, who was Cuddy until 0.9.0. He has his own dice, so whatever he does only changes the people's day where he gets in the way. */
 struct Cat : Body { int until = 0, next = 6, perch = -1, mark = -1, legs = 0, deg[3] = {}, held = 0, paw = 0, since = 0; bool fish = false; };
+/** What's left of a fish. */
+struct Bones { float x = 0; int room = -1 /* or -1: none */, since = 0; };
 struct Row { int a = -1, b = -1, until = 0; bool on = false; };
 struct Diary { int bar = 0, line = -1, a = 0, b = 0; };
 
@@ -121,7 +123,7 @@ public:
     static constexpr int kDiary = 6;
     Rng rng, paws; int n = 0, key = 2, mode = 0, field = 0, fieldAt = 0, nDiary = 0;
     Person p[kPeople]; Cat cat; Row row[2]; Diary diary[kDiary]; Memory mem;
-    int dealt = -1 /* the card in your hand */, given = 0; int shown = -1, shownBy = 0 /* 4 is you */, shownAt = -999, deck[10] = {}, dark = 0, open = 0, cup = 0, ship = 0, space = 0, tangled = 0, hush = 0;     // bars until which each of these lasts
+    Bones bones[3]; int tidier = -1, tidying = 0, fishEaten = 0, tidied = 0; int dealt = -1 /* the card in your hand */, given = 0, gaveTo = 0, gave = -1; int shown = -1, shownBy = 0 /* 4 is you */, shownAt = -999, deck[10] = {}, dark = 0, open = 0, cup = 0, ship = 0, space = 0, tangled = 0, hush = 0;     // bars until which each of these lasts
     int thrown = 0;                                                       // which mug is on the floor
 
     int bar() const { return n >> 4; }
@@ -245,6 +247,7 @@ private:
     {
         const int b = bar();
         if (r.act == aSit || r.act == aKitchen) { r.until = b + rng.i (4, 10); speak (r, r.act == aSit ? sSea : sKitchen); r.dir = r.act == aSit ? 1 : r.id < 2 ? 1 : -1; note (r.act == aSit ? dSea : dKettle, r.id, 0); }
+        else if (r.act == aTidy) { r.dir = -1; r.until = b + 1; }
         else if (r.act == aDraw) { r.dir = -1; r.until = b + 2; turnOver (r, out); }
         else if (r.act == aVisit)
         {
@@ -291,7 +294,7 @@ private:
     /** They always take it. If they're at their instrument they start at once, and if they aren't, they go back to it. */
     bool give (Person& r, const Rules& k)
     {
-        if (dealt < 0) return false; if (r.act == aArgue) { speak (r, sNotNow); return false; } const int c = dealt; dealt = -1; ++given; r.lastCard = bar(); r.cross = std::max (0.0f, r.cross - 0.1f); note (dGiven, r.id, c); speak (r, rng.chance (0.3f) ? sPuzzled : sDraw, 24); if (r.follow) { r.follow = 0; r.key = -1; r.nTones = 0; r.extra = 0; }
+        if (dealt < 0) return false; if (r.act == aArgue) { speak (r, sNotNow); return false; } const int c = dealt; dealt = -1; ++given; gaveTo = r.id; gave = c; r.lastCard = bar(); r.cross = std::max (0.0f, r.cross - 0.1f); note (dGiven, r.id, c); speak (r, rng.chance (0.3f) ? sPuzzled : sDraw, 24); if (r.follow) { r.follow = 0; r.key = -1; r.nTones = 0; r.extra = 0; }
         if (kCard[c].everyone) { everybody (c); if (r.act == aPlay) { r.card = c; r.cardUntil = bar() + 8; } return true; } if (r.act == aPlay) { drop (r); begin (r, c, k); return true; } r.held = c; if (r.act == aSulk) { r.sulky = false; r.act = aReady; } else if (r.act != aReady && ! (r.act == aWalk && r.then == aReady)) home (r); return true;
     }
     /** What some cards ask of the whole house, whoever turned them over. */
@@ -381,7 +384,7 @@ private:
         // the tapes can run by themselves, but not for ever
         int loud = 0; for (int i = 0; i < kPeople; ++i) loud += p[i].loop.n > 0 && ! (p[i].alone && b > p[i].until + 6); if (loud < 2 && b > 2) for (auto& r : p) if ((r.act == aSit || r.act == aKitchen) || (r.act == aVisit && r.plan != pArgue)) { home (r); if (++loud >= 2) break; }
         if (space && b == space) { space = 0; note (dLanded, 0, 0); if (cat.act == cPerch) cat.until = b + 2; }
-        catsLife (k, out);
+        catsLife (k, out); clearUp();
     }
 
     // ---- being told what to do
@@ -433,7 +436,14 @@ private:
         if (! there (r.id)) r.alone = r.loop.n > 0; if (! more) note (dYes, r.id, r.follow - b);
     }
 
-    // ---- Cuddy
+    // ---- the fish, and what's left of it
+    void clearUp()
+    {
+        const int b = bar(); auto& g = paws; if (tidier >= 0) { auto& r = p[tidier]; if (r.act == aTidy && b >= r.until) { bones[tidying].room = -1; ++tidied; note (dTidy, r.id, 0); yap (r, sBones); home (r); tidier = -1; } else if (r.act != aTidy && ! (r.act == aWalk && r.then == aTidy)) tidier = -1; return; }
+        for (int i = 0; i < 3; ++i) { const auto& q = bones[i]; if (q.room < 0 || b < q.since + 7 || ! g.chance (0.22f)) continue; int who = -1; for (auto& r : p) if (r.act == aSit || r.act == aKitchen) who = r.id; for (auto& r : p) if (r.at == q.room && (r.act == aSit || r.act == aKitchen || (r.act == aPlay && r.card < 0 && ! r.follow))) who = r.id; if (who < 0 && b > q.since + 24) for (auto& r : p) if (r.act == aPlay && r.card < 0 && ! r.follow) who = r.id; if (who < 0) return; auto& r = p[who]; tidier = who; tidying = i; r.alone = r.alone || (r.act == aPlay && r.loop.n > 0); go (r, q.room, q.x + 9, aTidy); return; }
+    }
+
+    // ---- Dinah
     void yap (Person& r, int what) { if (r.act == aArgue) return; r.say = what; r.sayPick = (int) (paws.next() & 0xffff); r.sayUntil = n + 18; }     // what people say to a cat
     void catGoes (int room, float x, int then) { cat.perch = -1; cat.held = 0; go (cat, room, std::clamp (x, 34.0f, 376.0f), then); }
     bool catTo (int act, const Rules& k)
@@ -471,7 +481,7 @@ private:
         else if (cat.act == cMug) { cat.dir = 1; cat.until = b + 2; }
         else if (cat.act == cEat) { auto& r = p[cat.mark]; if (r.card >= 0 && r.at == cat.at) { note (dEaten, r.id, r.card); drop (r); yap (r, sEaten); cat.until = b + 2; } else cat.act = cSit; }
         else if (cat.act == cOut) { cat.until = b + g.i (2, 4); }
-        else if (cat.act == cGift) { cat.until = b + 3; auto& r = p[cat.mark]; note (dFish, r.id, 0); if (r.at == cat.at) yap (r, sGift); if (real()) noise (out, n, nMeow, 0.5f, Sea, 3, 65); }
+        else if (cat.act == cGift) { cat.until = b + g.i (4, 7); note (dFish, cat.at, 0); for (auto& r : p) if (r.at == cat.at) { yap (r, sGift); break; } if (real()) noise (out, n, nMeow, 0.5f, Sea, 3, 65); }
         else if (cat.act == cZoom) { if (cat.legs > 0) zoom(); else { cat.act = cSit; cat.until = b + 2; } }
         else if (cat.act == cSleep) { cat.until = b + g.i (6, 14); note (dNap, 0, 0); }
         else if (cat.act == cHide) cat.until = b + 4;
@@ -492,11 +502,11 @@ private:
         }
         if (b < cat.until) return;
         if (cat.act == cMug) { ++thrown; if (k.cat) noise (out, n, nSmash, 0.7f); note (dMug, 0, 0); for (auto& r : p) if (r.at == rKitchen) yap (r, sMug); cat.act = cSit; cat.until = b + 2; return; }
-        if (cat.act == cOut) { int c = g.i (0, 3); for (int i = 0; i < 4 && p[c].at == rNowhere; ++i) c = (c + 1) & 3; if (p[c].at == rNowhere) return; cat.fish = true; cat.mark = c; cat.x = -14; go (cat, p[c].at, std::clamp (p[c].x + 16, 34.0f, 376.0f), cGift); return; }
-        if (cat.act == cGift) { cat.fish = false; cat.act = cSit; }
+        if (cat.act == cOut) { int to = g.i (0, kRooms - 2); if (to >= rKitchen) ++to; cat.fish = true; cat.x = -14; go (cat, to, (float) (kRoom[to].side ? g.i (268, 330) : g.i (112, 166)), cGift); return; }
+        if (cat.act == cGift) { cat.fish = false; cat.act = cSit; int at_ = 0; for (int i = 0; i < 3; ++i) if (bones[i].room < 0) at_ = i; bones[at_] = { cat.x + 13.0f * (float) cat.dir, cat.at, b }; if (tidier >= 0 && tidying == at_) tidier = -1; ++fishEaten; note (dBones, 0, 0); cat.until = b + 1; return; }
         if (cat.act == cPerch || cat.act == cStroll) { cat.held = 0; cat.perch = -1; cat.act = cSit; }
         if (cat.act == cBat || cat.act == cStare || cat.act == cSleep || cat.act == cEat || cat.act == cZoom) cat.act = cSit; if (b < cat.next) return;
-        const float x = g.f(); const int want = k.cat <= 0 ? (x < 0.4f ? cSit : x < 0.7f ? cSleep : cPerch) : x < 0.08f ? cSit : x < 0.17f ? cSleep : x < 0.5f ? cPerch : x < 0.62f ? cStroll : x < 0.7f ? cBat : x < 0.78f ? cMug : x < 0.84f ? cEat : x < 0.9f ? cOut : x < 0.95f ? cZoom : cStare;
+        const float x = g.f(); const int want = k.cat <= 0 ? (x < 0.32f ? cSit : x < 0.55f ? cSleep : x < 0.80f ? cPerch : cOut) : x < 0.07f ? cSit : x < 0.15f ? cSleep : x < 0.42f ? cPerch : x < 0.53f ? cStroll : x < 0.60f ? cBat : x < 0.66f ? cMug : x < 0.70f ? cEat : x < 0.92f ? cOut : x < 0.96f ? cZoom : cStare;
         cat.next = b + (catTo (want, k) ? k.cat >= 2 ? g.i (1, 4) : g.i (5, 11) : 1);
     }
     /** What he plays goes out like anyone else's notes, because he really is on the keys. */

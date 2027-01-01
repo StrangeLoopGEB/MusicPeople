@@ -1,6 +1,6 @@
 // The quartet. Each note is a recording with its vibrato taken out, so that the bowing, the vibrato and the tuning
-// belong to the player and not to the microphone. Two violins, a viola made from the violin tuned down, and a
-// cello made from the double bass an octave up. A harpsichord for whoever sits down at it, a dog, and the room they are all in.
+// belong to the player and not to the microphone. Two violins, a viola and a cello, each a
+// real one. A harpsichord for whoever sits down at it, a dog, and the room they are all in.
 #pragma once
 #include "bank.h"
 #include "house.h"
@@ -29,8 +29,8 @@ struct Tone { int kind; float reach, shift, trim, bodyHz, bodyDb, topHz, topDb, 
 inline constexpr Tone kTone[kPeople] = {
     { 0, 0.0f, 0, 1.00f, 480, 1.5f, 5200, -4.0f, 5.9f, 2.5f, -0.62f },
     { 0, 3.5f, 0, 0.92f, 390, 2.5f, 4200, -5.5f, 5.5f, 4.0f, -0.24f },
-    { 0, 6.0f, 0, 1.18f, 235, 4.0f, 3000, -7.0f, 5.2f, 3.5f, 0.26f },
-    { 1, 0.0f, -12, 1.02f, 190, 2.0f, 3400, -7.0f, 4.9f, 3.0f, 0.60f }
+    { 1, 0.0f, 0, 1.12f, 235, 1.0f, 4200, -2.0f, 5.2f, 3.5f, 0.26f },
+    { 2, 0.0f, 0, 1.18f, 190, 0.5f, 3800, -2.0f, 4.9f, 3.0f, 0.60f }
 };
 
 struct Voice
@@ -74,12 +74,12 @@ public:
     {
         if (e.fx && e.note == nSlam) { slam = 0; return; } if (e.fx && e.note != nPaws) { wurst.go ((float) e.pitch + e.bend + tune, e.len * samplesPerStep / sr, e.note == nBark, sr); return; } if (! bank || ! bank->ok()) return;
         if (e.fx || e.bow == bKeys) { key (e, samplesPerStep, tune); return; }
-        const auto& t = kTone[e.who]; const bool pluck = e.bow == bPlucked; const int kind = t.kind + (pluck ? 2 : 0); const float want = (float) e.note + t.shift;
+        const auto& t = kTone[e.who]; const bool pluck = e.bow == bPlucked; const int kind = t.kind + (pluck ? 3 : 0); const float want = (float) e.note + t.shift;
         const Zone* best = nullptr; float bd = 1e9f; for (auto& z : kZone) if (z.kind == kind) { const float q = std::abs (z.root - want - (pluck ? 0.0f : t.reach)); if (q < bd) { bd = q; best = &z; } }
         // the same string can only do one thing at a time
         bool joined = false; for (auto& v : voice) if (v.on() && v.who == e.who && v.line == e.line && v.held && ! v.keys) { v.held = false; v.left = 0; joined = ! v.plucked; v.down = rel (v.plucked ? 0.12f : e.slur ? 0.045f : 0.055f); }
         Voice* v = spare(); *v = Voice(); v->rnd = (uint32_t) e.step * 2654435761u + (uint32_t) (e.off * 977) * 40503u + e.who * 7919u + e.line * 104729u + 1; for (int i = 0; i < 3; ++i) v->noise();
-        const float bankRate = best->bank ? 22050.0f : 44100.0f; v->z = best; v->d = bank->pcm[best->bank].data() + best->at; v->who = e.who; v->line = e.line; v->held = true; v->plucked = pluck; v->vib = e.vib; v->rough = e.rough;
+        const float bankRate = 44100.0f; v->z = best; v->d = bank->pcm[best->bank].data() + best->at; v->who = e.who; v->line = e.line; v->held = true; v->plucked = pluck; v->vib = e.vib; v->rough = e.rough;
         const float sour = v->noise() * t.sour * 0.01f; v->ratio = bankRate / sr; v->inc = v->ratio * std::exp2 ((want + tune + sour - best->root) / 12); v->bend = e.bend; v->bendK = 1 - std::exp (-6.0f / (std::max (1.0f, e.len) * samplesPerStep));
         const float len = std::max (0.03f * sr, e.len * samplesPerStep); v->left = v->total = (int) len; const float vel = e.vel / 127.0f, secs = len / sr;
         v->gain = std::pow (vel, 1.5f) * t.trim * (pluck ? 0.62f : 1.0f); v->open = 1 - std::exp (-6.2831853f * std::min (0.45f * sr, 1500 * std::exp2 (vel * 3.2f)) / sr); v->ph = v->noise() * 3.14159f;

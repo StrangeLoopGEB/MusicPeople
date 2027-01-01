@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(MusicPeople VERSION 0.8.1)
+project(MusicPeople VERSION 0.11.0)
 message(STATUS "Strange Loop Music People ${PROJECT_VERSION}")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,7 +12,7 @@ endif()
 # engines/durham: the Durham ladder from Through the Mangle 0.2.0, unchanged
 # engines/stb: stb_vorbis by Sean Barrett (public domain), to read the recordings
 set(S9 engines/s950/src)
-add_library(musiccore STATIC core/dance/world.cpp core/dance/picture.cpp core/dance/Words.cpp core/goldberg/world.cpp core/goldberg/picture.cpp core/goldberg/bank.cpp core/goldberg/canons.cpp core/oblique/world.cpp core/oblique/picture.cpp core/ravi/world.cpp core/ravi/picture.cpp core/otto/world.cpp core/otto/picture.cpp core/slainte/world.cpp core/slainte/picture.cpp core/dream/world.cpp core/dream/picture.cpp core/beatnik/world.cpp core/beatnik/picture.cpp core/vega/world.cpp core/vega/picture.cpp
+add_library(musiccore STATIC core/dance/world.cpp core/dance/picture.cpp core/dance/Words.cpp core/goldberg/world.cpp core/goldberg/picture.cpp core/goldberg/bank.cpp core/goldberg/canons.cpp core/oblique/world.cpp core/oblique/picture.cpp core/acoustic/studio.cpp core/ravi/world.cpp core/ravi/picture.cpp core/otto/world.cpp core/otto/picture.cpp core/slainte/world.cpp core/slainte/picture.cpp core/dream/world.cpp core/dream/picture.cpp core/beatnik/world.cpp core/beatnik/picture.cpp core/vega/world.cpp core/vega/picture.cpp core/mud/world.cpp core/mud/picture.cpp core/metal/world.cpp core/metal/picture.cpp
     ${S9}/Disk.cpp ${S9}/Library.cpp ${S9}/Engine.cpp ${S9}/Record.cpp ${S9}/Edits.cpp engines/durham/src/Ladder.cpp engines/stb/stb_vorbis.c)
 target_include_directories(musiccore PUBLIC core engines/s950/include engines/durham/include PRIVATE ${S9})
 set_target_properties(musiccore PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -20,7 +20,7 @@ if(MSVC)
     target_compile_options(musiccore PUBLIC /utf-8 /bigobj)
     target_compile_definitions(musiccore PUBLIC _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS NOMINMAX)
 endif()
-foreach(t dance goldberg oblique acoustic visitors extras player)
+foreach(t dance goldberg oblique acoustic visitors extras news player)
     add_executable(${t}_tests tests/${t}_tests.cpp)
     target_compile_definitions(${t}_tests PRIVATE SAMPLE_DIR="${CMAKE_SOURCE_DIR}/Resources/samples")
     target_link_libraries(${t}_tests PRIVATE musiccore)

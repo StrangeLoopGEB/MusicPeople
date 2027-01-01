@@ -55,8 +55,8 @@ struct Log
 };
 
 enum Instrument { iSitar, iChikari /* the sitar's high strings */, iTanpura, iBansuri, iTabla, iOud, iQanun, iNay, iDarbuka, iRiq,
-    iFiddle, iWhistle, iPipes, iPipeDrone, iBox /* a button accordion */, iBoxBass, iBouzouki, iBodhran, iSine, iSinger, iViola, iGong, iPiano, iPrepared /* with bolts and rubbers between the strings */, iBongo, iTenor /* a tenor saxophone */, iBass /* a double bass, plucked */, iKit /* jazz drums */, iSwoop /* circuits, from here: one that slides about */, iClang /* two multiplied together */, iBlip, iThrob, iHaze, /* and noises: */ xSlam, xMonkey, xBird, xSeeds, xSqueak, xThud,
-    xBark, xGlass, xCheer, xBoil, xCluck, xBubble, xSnore, xLaugh, xStep, xHum, xPoet, xSnap, xMatch, xCough, xWings, xGrowl, xSquelch, xPurr, xRoar, xScan };
+    iFiddle, iWhistle, iPipes, iPipeDrone, iBox /* a button accordion */, iBoxBass, iBouzouki, iBodhran, iSine, iSinger, iViola, iGong, iPiano, iPrepared /* with bolts and rubbers between the strings */, iBongo, iTenor /* a tenor saxophone */, iBass /* a double bass, plucked */, iKit /* jazz drums */, iSwoop /* circuits, from here: one that slides about */, iClang /* two multiplied together */, iBlip, iThrob, iHaze, iGuitar /* electric, and it goes through whatever amplifier its owner has */, iHarp /* a mouth organ, into a cheap microphone */, iLowGuitar, iHard /* drums, hit a great deal harder */, /* and noises: */ xSlam, xMonkey, xBird, xSeeds, xSqueak, xThud,
+    xBark, xGlass, xCheer, xBoil, xCluck, xBubble, xSnore, xLaugh, xStep, xHum, xPoet, xSnap, xMatch, xCough, xWings, xGrowl, xSquelch, xPurr, xRoar, xScan, xHowl /* at the moon */, xSizzle, xMiaow, xShout /* into a microphone, by somebody who means it */ };
 enum Manner { mPlain, mVibrato, mAndolan /* a slow, wide sway */, mGamak /* a quick, heavy shake */, mTrill };
 /** One thing played. Times are in sixteenths. The pitch is note + fine, because these scales don't keep to the piano's twelve. */
 struct Event
@@ -68,7 +68,7 @@ struct Event
 struct Events { static constexpr int kMax = 160; Event e[kMax]; int n = 0; void add (const Event& x) { if (n < kMax) e[n++] = x; } };
 
 /** The strokes of each drum, as MIDI notes. */
-enum Stroke { tGe = 36, tKe = 37, tNa = 38, tTin = 39, tTe = 42, tRe = 43, tTun = 45,   kKick = 36, kRim = 37, kSnare = 38, kBrush = 40, kLow = 41, kHatShut = 42, kHatFoot = 44, kMid = 45, kHigh = 48, kCrash = 49, kRide = 51,   dDum = 36, dKa = 37, dTek = 38, dSlap = 39, dJingle = 42, dRoll = 46 };
+enum Stroke { tGe = 36, tKe = 37, tNa = 38, tTin = 39, tTe = 42, tRe = 43, tTun = 45,   kKick = 36, kRim = 37, kSnare = 38, kBrush = 40, kLow = 41, kTap = 39 /* a brush, patted */, kHatShut = 42, kHatFoot = 44, kMid = 45, kHigh = 48, kCrash = 49, kRide = 51,   dDum = 36, dKa = 37, dTek = 38, dSlap = 39, dJingle = 42, dRoll = 46 };
 
 struct Way { int16_t x = 0; int8_t climb = 0; };
 struct Body
@@ -83,7 +83,7 @@ struct Tone { int32_t at = 0; float off = 0, len = 1, p = 0, v = 0.6f, slide = 0
 struct Person : Body
 {
     static constexpr int kQueue = 224;
-    int id = 0, since = 0, until = 0, follow = 0, host = 0, plan = pNone; float bored = 0, cross = 0, extra = 0; bool forced = false, sulky = false, took = false;
+    int id = 0, since = 0, until = 0, follow = 0, host = 0, plan = pNone; float bored = 0, cross = 0, extra = 0; bool forced = false, sulky = false, took = false, errand = false /* off to fetch something, and then carrying on as before */;
     int want = -1, wantVal = 0, wantUntil = 0, nPhrase = 0, phrase[12] = {}, phraseStep = -999, laterBar = 0, laterKind = -1, say = sNone, sayPick = 0, sayUntil = 0;
     Tone q[kQueue]; int nq = 0, iq = 0; int32_t nextAt = 0; float last = 0;                     // what's lined up, and the last note played
     void push (const Tone& t) { if (nq < kQueue) q[nq++] = t; } void clear() { nq = iq = 0; } bool idle() const { return iq >= nq; }
@@ -138,6 +138,8 @@ protected:
     void note (int line, int a, int b) { if (nDiary == kDiary) { for (int i = 1; i < kDiary; ++i) diary[i - 1] = diary[i]; --nDiary; } diary[nDiary++] = { bar() + 1, line, a, b }; }
     void speak (Person& r, int what, int steps = 14) { r.say = what; r.sayPick = (int) (rng.next() & 0xffff); r.sayUntil = n + steps; }
     void yap (Person& r, int what) { if (r.act == aArgue) return; r.say = sPet + what; r.sayPick = (int) (paws.next() & 0xffff); r.sayUntil = n + 18; }
+    /** The same, with dice from somewhere else, so that it changes nothing they play. */
+    void mutter (Person& r, int what, int pick, int steps = 22) { if (r.act == aArgue) return; r.say = sPet + what; r.sayPick = pick; r.sayUntil = n + steps; }
     void bond (int a, int b, float d) { const float v = std::clamp (mem.bond[a][b] + d, -1.0f, 1.0f); mem.bond[a][b] = mem.bond[b][a] = v; }
     void noise (Events& out, int ins, float v, float len = 4, float pitch = 60, float off = 0) { Event e; e.step = n; e.off = off; e.who = 3; e.ins = (uint8_t) ins; e.fx = true; e.vel = (uint8_t) std::clamp (v * 127, 1.0f, 127.0f); e.len = len; e.pitch (pitch); out.add (e); }
     static float spot (int room, int id) { constexpr float kit[4] = { 62, 84, 142, 164 }, lounge[4] = { 262, 286, 310, 334 }; return room == rLounge ? lounge[id] : kit[id]; }
@@ -164,10 +166,11 @@ protected:
         if (r.nw) { const Way w = r.w[0]; if (w.climb) { r.cl += speed / 50; r.dir = w.climb; if (r.cl >= 0.999f) { r.f += w.climb; r.x = w.climb > 0 ? 219.0f : 191.0f; r.cl = 0; r.shift(); } } else { const float d = w.x - r.x; if (std::abs (d) > 0.01f) r.dir = d > 0 ? 1 : -1; if (std::abs (d) <= speed) { r.x = w.x; r.shift(); } else r.x += d > 0 ? speed : -speed; } }
         if (r.nw) return false; r.at = r.to; r.act = r.then; return true;
     }
-    void home (Person& r) { go (r, who (r.id).room, (float) who (r.id).homeX, aReady); }
+    void errand (Person& r, int room, float x, int then) { go (r, room, x, then); r.errand = true; }
+    void home (Person& r) { r.errand = false; go (r, who (r.id).room, (float) who (r.id).homeX, aReady); }
     void arrive (Person& r)
     {
-        const int b = bar(); if (r.act == aLounge || r.act == aKitchen) { r.until = b + rng.i (4, 9); speak (r, r.act == aLounge ? sLounge : sKitchen); r.dir = r.id < 2 ? 1 : -1; note (r.act == aLounge ? dLounge : dKitchen, r.id, 0); }
+        if (r.errand) { r.errand = false; return; } const int b = bar(); if (r.act == aLounge || r.act == aKitchen) { r.until = b + rng.i (4, 9); speak (r, r.act == aLounge ? sLounge : sKitchen); r.dir = r.id < 2 ? 1 : -1; note (r.act == aLounge ? dLounge : dKitchen, r.id, 0); }
         else if (r.act == aVisit)
         {
             auto& h = p[r.host]; r.dir = who (h.id).homeX > r.x ? 1 : -1; if (h.at != who (h.id).room) { r.plan = pFiddle; r.until = b + 3; note (dFiddle, r.id, h.id); return; }
@@ -175,12 +178,12 @@ protected:
         }
         else r.dir = 1;
     }
-    void visit (Person& r, Person& h, bool angry) { r.host = h.id; r.plan = angry ? pArgue : pNone; r.forced = angry; const int s = kRoom[who (h.id).room].side; go (r, who (h.id).room, (float) (who (h.id).homeX + (s ? -34 - r.id * 5 : 40 + r.id * 5)), aVisit); }
+    void visit (Person& r, Person& h, bool angry) { r.errand = false; r.host = h.id; r.plan = angry ? pArgue : pNone; r.forced = angry; const int s = kRoom[who (h.id).room].side; go (r, who (h.id).room, (float) (who (h.id).homeX + (s ? -34 - r.id * 5 : 40 + r.id * 5)), aVisit); }
     /** Somebody has to carry the tune, and two in all have to be left. */
     bool canGo (int i) const { int c = 0; bool tune = false; for (int j = 0; j < kPeople; ++j) if (j != i && sounding (j)) { ++c; tune |= D::carries (j) && p[j].act != aArgue; } return c >= 2 && tune; }
     void leave (Person& r, const Rules& k, int where = rNowhere)
     {
-        speak (r, sBored); if (where == rNowhere && rng.chance (0.1f + 0.8f * k.social / 100))
+        r.errand = false; speak (r, sBored); if (where == rNowhere && rng.chance (0.1f + 0.8f * k.social / 100))
         {
             float w[kPeople] = {}, sum = 0; for (int j = 0; j < kPeople; ++j) if (j != r.id && (p[j].act == aPlay || p[j].act == aSulk)) sum += w[j] = 1.05f + 0.8f * mem.bond[r.id][j];
             if (sum > 0) { float x = rng.f() * sum; int last = 0; for (int j = 0; j < kPeople; ++j) { if (w[j] <= 0) continue; last = j; if ((x -= w[j]) <= 0) break; } note (dOffToSee, r.id, last); visit (r, p[last], false); return; }

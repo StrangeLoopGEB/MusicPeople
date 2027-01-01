@@ -35,7 +35,7 @@ public:
     void getStateInformation (juce::MemoryBlock&) override; void setStateInformation (const void*, int) override;
 
     // ---- for the window (message thread)
-    static constexpr const char* prefix[mp::kHouses] = { "d_", "g_", "o_", "r_", "t_", "s_", "m_", "b_", "v_" };
+    static constexpr const char* prefix[mp::kHouses] = { "d_", "g_", "o_", "r_", "t_", "s_", "m_", "b_", "v_", "u_", "h_" };
     /** The id of a house's own setting among the DAW's parameters. */
     static juce::String paramId (int house, const char* setting) { return juce::String (prefix[house]) + setting; }
     int style() const { return juce::jlimit (0, mp::kHouses - 1, juce::roundToInt (kStyle->load())); } void setStyle (int s) { set ("style", (float) s); }

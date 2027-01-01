@@ -4,6 +4,7 @@
 // A tune goes the way they do: the melody, a chorus or more each over the same chords, some trading of four bars with the drums, the melody again, and a last
 // chord. Each bar is worked out as it comes round. A soloist aims for a note of the next chord on each beat and fills the gap with a step towards it.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/guests.h"
 #include "tunes.h"
 
@@ -55,6 +56,7 @@ enum { onPiano, onCymbal, onBooks, onShelf, onBass, onPicture, onBanister, onFri
 class House : public Company<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 1u << pPiano | 1u << pBass | 1u << pJazz;      // the recordings it plays
     static constexpr int kNames = 12; static float seat (int i) { constexpr float x[kGuests] = { 284, 302, 320, 338, 293, 329, 311, 350 }; return x[i % kGuests]; }
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i == Miriam || i == Hollis; } static bool solos (int) { return true; }
 

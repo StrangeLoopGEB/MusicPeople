@@ -22,7 +22,7 @@ const Info& goldbergInfo()
             { "low", "A = 415", kFlag, inRules, 0, 1, 0, "", "Baroque pitch: tuned a semitone low, as is usual for this music now. The MIDI doesn't change, so leave it off to play along with other instruments." },
             { "pace", "Pace", kPick, inRules, 0, 2, 1, "Half speed|As written|Double speed", "How the written notes fit the tempo. Half speed suits a fast project." },
             { "room", "Room", kPick, inRules, 0, 2, 1, "Parlour|Chamber|Church", "Where they're heard: a small parlour, a panelled chamber or a stone church." },
-            { "dog", "Dog", kPick, inRules, 0, 2, 1, "Wurst: good dog|Wurst: himself|Wurst: a menace", "Wurst the dachshund. A good dog just potters about and sleeps, and makes no sound. Himself howls along, steals things and has a go on the harpsichord. A menace does it all the time." },
+            { "dog", "Dog", kPick, inRules, 0, 2, 1, "Wurst: good dog|Wurst: himself|Wurst: a menace", "Wurst the dachshund. A good dog just potters about and sleeps, and makes no sound. Himself howls along, steals things and has a go on the harpsichord. A menace does it all the time. Neither of those two should be left alone with a sausage." },
             { "music", "Music", kPick, inTop, 0, 6, 0, "Goldberg ground|Goldberg Variations|The Musical Offering|Pachelbel's Canon|Fidelio quartet|More canons|Anything", "What's on the stands. They finish the phrase, close, and turn to the new music." },
             { "canon", "Piece", kPick, inTop, 0, 14, 0, "Their choice|Number 1|Number 2|Number 3|Number 4|Number 5|Number 6|Number 7|Number 8|Number 9|Number 10|Number 11|Number 12|Number 13|Number 14", "Which piece they play. Their choice lets them decide. A piece you pick comes in at the end of the phrase." },
             { "key", "Key", kPick, inTop, 0, 24, 24, "C major|C# major|D major|Eb major|E major|F major|F# major|G major|G# major|A major|Bb major|B major|C minor|C# minor|D minor|Eb minor|E minor|F minor|F# minor|G minor|G# minor|A minor|Bb minor|B minor|As written", "The key they start in. As written leaves each piece in its own key. If two people take up a note you suggest, they all move there. Pieces in the minor stay minor. Asking for the minor flattens the third and sixth of a major piece, which nobody wrote." },
@@ -70,5 +70,5 @@ struct GoldbergTie
     static void pack (Writer& w, const Memory& m) { for (int v : m.fav) w.i32 (v); } static void unpack (Reader& r, Memory& m) { for (int& v : m.fav) v = r.in32 (-1, goldberg::kCanons - 1); }
 };
 }
-std::unique_ptr<Player> goldbergPlayer (const Recordings& r) { if (! gBank) gBank = goldberg::Bank::open (r.violin, r.violinBytes, r.bass, r.bassBytes, r.keys, r.keysBytes); return std::make_unique<PlayerOf<GoldbergTie>> (goldbergInfo()); }
+std::unique_ptr<Player> goldbergPlayer (const Recordings& r) { if (! gBank) gBank = goldberg::Bank::open (r.violin, r.violinBytes, r.viola, r.violaBytes, r.cello, r.celloBytes, r.keys, r.keysBytes); return std::make_unique<PlayerOf<GoldbergTie>> (goldbergInfo()); }
 } // namespace mp

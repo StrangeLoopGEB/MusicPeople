@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------- the houses. INFO comes from core/<house>/world.cpp, so the plug-in and the page can't disagree
-const THEME = { dance: '#25227d', goldberg: '#2a1913', oblique: '#17323a', ravi: '#3a1b4a', otto: '#3a1219', slainte: '#123a2c', dream: '#2a1040', beatnik: '#242029', vega: '#17323c' }, FACE = { dance: 'Rubik', goldberg: 'Alegreya', oblique: 'Rubik', ravi: 'Rubik', otto: 'Rubik', slainte: 'Rubik', dream: 'Rubik', beatnik: 'Rubik', vega: 'Rubik' };
+const THEME = { dance: '#25227d', goldberg: '#2a1913', oblique: '#17323a', ravi: '#3a1b4a', otto: '#3a1219', slainte: '#123a2c', dream: '#2a1040', beatnik: '#242029', vega: '#17323c', mud: '#33221a', metal: '#1c191f' }, FACE = { dance: 'Rubik', goldberg: 'Alegreya', oblique: 'Rubik', ravi: 'Rubik', otto: 'Rubik', slainte: 'Rubik', dream: 'Rubik', beatnik: 'Rubik', vega: 'Rubik', mud: 'Rubik', metal: 'Rubik' };
 const WORLDS = Object.fromEntries(INFO.map(n => [n.id, { ...n, order: n.settings.map(s => s.id), init: Object.fromEntries(n.settings.map(s => [s.id, s.def])), get: Object.fromEntries(n.settings.map(s => [s.id, s])) }]));
 /** The same as valueText in core/info.h. */
 function valueText(s, v) {
@@ -22,7 +22,7 @@ let keepAt = 0; const keep = () => { clearTimeout(keepAt); keepAt = setTimeout((
 
 // ---------------------------------------------------------------- state
 let D = WORLDS[S.world], P = S.params[S.world], chosen = 4, firm = 80, playing = false, night = 1, seed = 1, asksKept = 0, helping = false;
-let ctx = null, node = null, clock = { eaten: 0, time: 0 }, looks = [], info = null, infoAt = 0, V = {}, view = null, worker, workerURL, mods, ogg, lamp = null, sleepAt = 0, message = '', messageUntil = 0, booted = false;
+let ctx = null, node = null, clock = { eaten: 0, time: 0 }, looks = [], info = null, infoAt = 0, V = {}, view = null, worker, workerURL, mods, ogg, lamp = null, sleepAt = 0, message = '', messageUntil = 0, booted = false, miming = 0 /* playing, but silently: when it began */, touched = 0;
 
 function toast(t, ms) { const b = $('#toast'); b.textContent = t; b.classList.add('up'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('up'), ms || 2600 + t.length * 35); }
 const list = w => WORLDS[w].order.map(k => S.params[w][k]);
@@ -47,7 +47,7 @@ function draw(v, now) {
   v.f(x.vw_glows(), 5).set(v.glow); v.glow.fill(0); const p = x.vw_frame(now, run ? 1 : 0, step / 4 * (info ? info[3] : 1));
   sg.putImageData(new ImageData(new Uint8ClampedArray(x.memory.buffer, p, 410 * 246 * 4), 410, 246), 0, 0); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, canvas.width, canvas.height);
   // words over the picture, in sizes a phone can show
-  const css = canvas.width / (410 * U), font = (s, f) => { g.font = `${f} ${s * css}px ${pixels || f === '400' ? 'Pixelify' : FACE[W]}`; }, dark = { dance: '#080628', goldberg: '#180c08', oblique: '#08161b', ravi: '#1a0a24', otto: '#1a070b', slainte: '#071a13', dream: '#12061e', beatnik: '#0f0c12', vega: '#081a20' }[W], ink = { dance: '#fff', goldberg: '#f8eed8', oblique: '#f1f5ee', ravi: '#fff3e2', otto: '#fbf0df', slainte: '#f6f0e0', dream: '#fdeefb', beatnik: '#f5ecdb', vega: '#eefaf2' }[W]; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const css = canvas.width / (410 * U), font = (s, f) => { g.font = `${f} ${s * css}px ${pixels || f === '400' ? 'Pixelify' : FACE[W]}`; }, dark = { dance: '#080628', goldberg: '#180c08', oblique: '#08161b', ravi: '#1a0a24', otto: '#1a070b', slainte: '#071a13', dream: '#12061e', beatnik: '#0f0c12', vega: '#081a20', mud: '#160d09', metal: '#0a080b' }[W], ink = { dance: '#fff', goldberg: '#f8eed8', oblique: '#f1f5ee', ravi: '#fff3e2', otto: '#fbf0df', slainte: '#f6f0e0', dream: '#fdeefb', beatnik: '#f5ecdb', vega: '#eefaf2', mud: '#fbeed6', metal: '#f2eeee' }[W]; g.textBaseline = 'middle'; g.textAlign = 'center';
   const cs = Math.max(10.5, 8 * U) * (W === 'goldberg' ? 1.06 : W !== 'dance' ? .92 : 1); font(cs, pixels ? '400' : '700'); const cap = (t, a, b, side, h) => { const w = g.measureText(t).width + 8 * css, l = side === 1 ? a - w : side === 2 ? a - w / 2 : a; g.fillStyle = dark + 'c0'; g.fillRect(l, b, w, h); g.fillStyle = ink; g.fillText(t, l + w / 2, b + h / 2 + css * .5); };
   D.rooms.forEach((t, i) => cap(t, ROOM[i][1] ? 386 * K : 24 * K, (FLOOR[ROOM[i][0]] - 61) * K, ROOM[i][1], (cs + 4) * css)); const title = v.text(x.vw_title()); if (title && !pixels) { let t = title; while (t.length > 12 && g.measureText(t).width > 330 * K) t = t.slice(0, -2).trimEnd().replace(/…$/, '') + '…'; cap(t, 205 * K, 22 * K, 2, (cs + 5) * css); }
   const n = x.vw_figures(), b = v.f(x.vw_data(), n * 7).slice(), used = []; spots = []; for (let i = 0; i < 4; ++i) spots.push([b[i * 7], b[i * 7 + 1]]); const gold = getComputedStyle(document.body).getPropertyValue('--gold');
@@ -60,16 +60,19 @@ function draw(v, now) {
     r.y = Math.max(edge * 2, r.y); used.push(r); g.fillStyle = dark; g.fillRect(r.x - edge, r.y - edge, r.w + edge * 2, r.h + edge * 2); g.fillStyle = mad ? '#ffd2c6' : kind > 1 ? gold : kind === 1 ? '#d9f3ff' : '#fff'; g.fillRect(r.x, r.y, r.w, r.h); g.fillRect(clamp(bx * K - 2 * css, r.x + 3 * css, r.x + r.w - 7 * css), r.y + r.h, 4 * css, 5 * css); g.fillStyle = dark; g.fillText(t, r.x + r.w / 2, r.y + r.h / 2 + css * .5);
   }
   const held = run ? v.text(x.vw_offered()) : ''; if (held) { font(cs, pixels ? '400' : '700'); const q = (cs + 6) * css, b0 = canvas.height - 2 * q - 6 * css; cap(held, 205 * K, b0, 2, q); cap('Tap someone to give them this card', 205 * K, b0 + q + 3 * css, 2, q); }
-  const card = v.text(x.vw_card()), fresh = x.vw_fresh(); if (card && fresh > 0 && run)
-  {   // the card that's just been turned over, large enough to read from across the room
-    const a = Math.min(1, fresh * 5), sz = Math.max(17, 11.5 * U) * css, w = Math.min(canvas.width * .72, 190 * K); g.save(); g.globalAlpha = a; g.font = `400 ${sz}px Rubik`; const l = wrap(card, w - 3 * sz), h = Math.max(w * .36, l.length * sz * 1.3 + 2 * sz), cx = canvas.width / 2, cy = canvas.height * .5 + (1 - a) * 5 * K, box = d => { g.beginPath(); g.roundRect ? g.roundRect(cx - w / 2 + d, cy - h / 2 + d * 1.2, w, h, 4.5 * K) : g.rect(cx - w / 2 + d, cy - h / 2 + d * 1.2, w, h); g.fill(); };
-    g.fillStyle = '#0006'; box(2.5 * K); g.fillStyle = '#fbfaf4'; box(0); g.fillStyle = '#15191c'; l.forEach((t, i) => g.fillText(t, cx, cy + (i - (l.length - 1) / 2) * sz * 1.3)); g.restore();
+  const cn = x.vw_card(), [on, px, py, size, turn, fx, fy] = v.f(x.vw_data(), cn).slice(); if (on && run)
+  {   // a card that's just been turned over: out of somebody's hand, round, and large enough to read from across the room
+    const sz = Math.max(17, 11.5 * U) * css, hs = Math.max(12, 8 * U) * css, w = Math.min(canvas.width * .72, 178 * K); g.save(); g.font = `400 ${sz}px Rubik`; const l = wrap(v.text(x.vw_card_text()), w - 2.4 * sz), h = Math.max(w * .36, l.length * sz * 1.3 + 3.2 * hs), sx = Math.max(.02, Math.abs(turn)) * size, X = clamp(px * K, w * sx / 2 + 4, canvas.width - w * sx / 2 - 4), Y = clamp(py * K, h * size / 2 + 4, canvas.height - h * size / 2 - 4), paper = '#fbfaf4';
+    if (size > .3) { const s = fy > py ? 1 : -1, ex = clamp(fx * K, X - w * sx * .38, X + w * sx * .38), ey = Y + s * (h * size / 2 - 2 * css); g.fillStyle = paper + 'eb'; g.beginPath(); g.moveTo(ex - 5.5 * K, ey); g.lineTo(ex + 5.5 * K, ey); g.lineTo(fx * K, fy * K); g.fill(); }
+    g.translate(X, Y); g.scale(sx, size); const box = (d, r) => { g.beginPath(); g.roundRect ? g.roundRect(-w / 2 + d, -h / 2 + d, w - 2 * d, h - 2 * d, r) : g.rect(-w / 2 + d, -h / 2 + d, w - 2 * d, h - 2 * d); }; g.save(); g.translate(2.5 * K, 3 * K); g.fillStyle = '#0006'; box(0, 4.5 * K); g.fill(); g.restore();
+    if (turn < 0) { g.fillStyle = '#15191c'; box(0, 4.5 * K); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5 * K; box(4.5 * K, 2.5 * K); g.stroke(); g.beginPath(); g.arc(0, 0, 11 * K, 0, 7); g.stroke(); }
+    else { g.fillStyle = paper; box(0, 4.5 * K); g.fill(); g.fillStyle = '#2f7a76'; g.font = `600 ${hs}px Rubik`; g.fillText(v.text(x.vw_card_head()), 0, -h / 2 + 1.25 * hs); g.fillRect(-15 * K, -h / 2 + 2.2 * hs, 30 * K, K * .7); g.fillStyle = '#15191c'; g.font = `400 ${sz}px Rubik`; l.forEach((t, i) => g.fillText(t, 0, 1.1 * hs + (i - (l.length - 1) / 2) * sz * 1.3)); } g.restore();
   }
   if (wipe) { const t = (now - wipe.t) / 600; if (t >= 1) wipe = null; else { const cw = canvas.width / 20, ch = canvas.height / 12; for (let i = 0; i < 240; ++i) if (wipe.o[i] > t) { const a = i % 20 * cw, c = Math.floor(i / 20) * ch; g.drawImage(wipe.c, a, c, cw + 1, ch + 1, a, c, cw + 1, ch + 1); } } }
 }
 
 // ---------------------------------------------------------------- time: which sixteenth is coming out of the speaker now
-const rate = () => ctx ? ctx.sampleRate : 48000, played = () => ctx ? clock.eaten + (ctx.currentTime - clock.time - (ctx.outputLatency || ctx.baseLatency || 0)) * ctx.sampleRate : 0;
+const rate = () => ctx ? ctx.sampleRate : 48000, played = () => miming ? (performance.now() - miming) * 48 : ctx ? clock.eaten + (ctx.currentTime - clock.time - (ctx.outputLatency || ctx.baseLatency || 0)) * ctx.sampleRate : 0;
 function take(m) { info = m.info; infoAt = m.frame; seed = info[5]; night = info[6]; asksKept = info[7]; if (m.house && view) new Uint8Array(module.memory.buffer, view.house, view.size).set(new Uint8Array(m.house)); if (view) { for (let i = 0; i < 5; ++i) view.glow[i] = Math.max(view.glow[i], info[8 + i]); view.awake = true; } }
 let lastDraw = 0, lastWords = 0;
 function frame(now) {
@@ -83,7 +86,7 @@ function wordsNow() {
   const v = view, x = v.x, bar = Math.max(1, x.vw_bar());
   { const t = v.text(x.vw_title()); put($('#where'), `Bar ${bar} · ${v.text(x.vw_key())}` + (S.world === 'dance' ? ` · ${t}, ${Math.round(info[2])} BPM` : t && !big.matches ? ` · ${t}` : '')); }   // on a wide screen the title is already over the house
   const dn = x.vw_diary_count(); if (performance.now() > messageUntil) message = ''; put($('#news'), message || (dn ? v.text(x.vw_diary(dn - 1)) : ''));
-  put($('#play'), playing ? 'Stop' : 'Play'); press($('#play'), playing);
+  put($('#play'), miming ? 'Sound on' : playing ? 'Stop' : 'Play'); press($('#play'), playing && !miming);
   if (shown('ask')) { const to = chosen === 4 ? "They'll each make up their own mind." : D.people[chosen] + ' will make up their own mind.'; put(UI.hint, big.matches && message ? message : firm > 95 ? 'Shouting gets more of a yes, but it makes them cross.' : to); UI.asks.forEach((b, i) => press(b, x.vw_lit(D.asks[i].kind))); }
   UI.want.forEach((b, i) => press(b, i === x.vw_want())); UI.aside.forEach(a => put(a, v.text(x.vw_aside())));
   if (shown('people')) {
@@ -153,7 +156,7 @@ function build() {
   $('#music').replaceChildren(el('div', { class: 'line first' }, big.matches ? $('#play') : null, made.bpm, kind, made.key, seedF, night_), el('div', { class: 'line song' }, ...rest, UI.want.length ? el('div', { class: 'f wide askfor' }, el('span', { class: 'lab', text: 'Ask for' }), el('div', { class: 'genres' }, ...UI.want)) : null, UI.aside[0]));
   const inRules = D.settings.filter(r => r.place === 0 && made[r.id]).map(r => made[r.id]); if (inRules.length) $('#rules').append(el('div', { class: 'set' }, ...inRules));
   $('#nights').replaceChildren(UI.night, el('div', { class: 'bonds' }, ...UI.bonds), el('div', { class: 'set' }, el('button', { text: 'Next ' + ngt, title: `On to the next ${ngt}: a new seed, but they remember this one.`, onclick: () => { worker.postMessage({ t: 'next' }); $('#nights').close(); say(`A new ${ngt}. They remember the last one.`); } }), wipeB, el('button', { class: 'main', text: 'Close', onclick: () => $('#nights').close() })));
-  $('#setup').replaceChildren(el('div', { class: 'set out' }, el('button', { text: 'Audio…', tip: 'Makes WAV files: everyone together, or a file for each person.', onclick: bounce }), el('button', { text: 'Last 64 bars as MIDI', tip: 'A MIDI file of what they just played, with a track for each person.' + (['ravi', 'otto', 'dream', 'vega'].includes(S.world) ? ' Notes that lie between the piano\'s have pitch bend: set your synth\'s bend range to 2 semitones.' : ''), onclick: () => worker.postMessage({ t: 'kept' }) }),
+  $('#setup').replaceChildren(el('div', { class: 'set out' }, el('button', { text: 'Audio…', tip: 'Makes WAV files: everyone together, or a file for each person.', onclick: bounce }), el('button', { text: 'Last 64 bars as MIDI', tip: 'A MIDI file of what they just played, with a track for each person.' + (['ravi', 'otto', 'dream', 'vega', 'mud'].includes(S.world) ? ' Notes that lie between the piano\'s have pitch bend: set your synth\'s bend range to 2 semitones.' : ''), onclick: () => worker.postMessage({ t: 'kept' }) }),
       flag('Run on freely', 'Off: Play always starts from bar 1, and bar 33 is always the same bar 33. On: Play carries on from where they stopped.', S.free, v => { S.free = v ? 1 : 0; worker.postMessage({ t: 'free', on: S.free }); keep(); }), UI.forget,
       el('div', { class: 'f wide' }, el('span', { class: 'lab', text: 'Go to bar' }), el('div', { class: 'two' }, go, el('button', { class: 'small', text: 'Go', tip: `Go to any bar of the ${ngt}.`, onclick: jump }))),
       flag('Lighter sound', 'Simpler filters on the bass and acid box in the Dance house, for a phone that crackles or gets hot. It comes on by itself if the phone falls behind.', S.light === true || S.light === 'on', v => { S.light = v ? 'on' : 'off'; worker.postMessage({ t: 'quality', q: v ? 0 : 1 }); keep(); }), 'wakeLock' in navigator ? flag('Keep screen awake', 'Stops the screen going off while they play. Phones often silence a page when they lock.', S.awake, v => { S.awake = v; awake(); keep(); }) : null),
@@ -173,6 +176,16 @@ async function audio() {
     node.onaudioprocess = e => { const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1); let i = 0; while (i < l.length && q.length) { const c = q[0], k = Math.min(l.length - i, c.l.length - at); l.set(c.l.subarray(at, at + k), i); r.set(c.r.subarray(at, at + k), i); i += k; at += k; eaten += k; if (at >= c.l.length) { q.shift(); at = 0; } } l.fill(0, i); r.fill(0, i); if (i < l.length && was) dry++; was = i === l.length; clock = { eaten, time: ctx.currentTime }; port2.postMessage({ eaten, dry }); }; }
   node.connect(ctx.destination); ctx.onstatechange = () => { if (ctx.state === 'interrupted' && !document.hidden && playing) ctx.resume(); };
 }
+/** They start by themselves. A browser won't let a page make a sound until it's been touched, so until then they play in silence, and the first tap or key anywhere turns the sound on. */
+function mime(on) { if (on) looks = []; miming = on ? performance.now() : 0; worker.postMessage({ t: 'mime', on }); }
+async function begin() {
+  const heard = navigator.userActivation && navigator.userActivation.hasBeenActive; let free = heard; if (!free) try { const A = window.AudioContext || window.webkitAudioContext, c = new A(); await new Promise(r => setTimeout(r, 150)); free = c.state === 'running'; c.close(); } catch {}
+  if (playing || touched) return play(true); if (free) return play(true); playing = true; mime(true); $('#sound').hidden = false; if (view && view.awake) wordsNow();
+}
+const touch = () => { if (!miming) { if (!booted) touched = performance.now(); return; } touched = performance.now(); miming = 0; looks = []; $('#sound').hidden = true; play(true); setTimeout(() => { if (playing && ctx && ctx.state !== 'running' && ctx.state !== 'interrupted' && !document.hidden) { mime(true); $('#sound').hidden = false; } }, 900); };
+for (const t of ['pointerup', 'click', 'keydown']) document.addEventListener(t, touch, { capture: true, passive: true });
+/** The tap that turned the sound on has been used, if it was on the Play button. */
+const toggle = () => { if (performance.now() - touched < 500 && playing) return; play(!playing); };
 async function play(on) {
   if (!booted) return; playing = on; if (on) { clearTimeout(sleepAt); try { const a = audio(); if (ctx.state !== 'running') ctx.resume(); await a; } catch (e) { playing = false; toast("This browser couldn't start the sound: " + e.message); return; } }
   worker.postMessage({ t: 'play', on: playing }); awake(); if (view && view.awake) wordsNow();
@@ -210,23 +223,23 @@ function bounce() {
 }
 
 // ---------------------------------------------------------------- hands
-$('#play').onclick = () => play(!playing); $$('.seg button').forEach(b => { b.dataset.tip = b.title = WORLDS[b.dataset.go].line; b.onclick = () => go(b.dataset.go); }); $$('nav button').forEach(b => { b.onclick = () => { S.tab = b.dataset.tab; document.body.dataset.tab = S.tab; $$('nav button').forEach(c => c.setAttribute('aria-selected', c === b)); if (view && view.awake) wordsNow(); keep(); }; });
+$('#play').onclick = toggle; $$('.seg button').forEach(b => { b.dataset.tip = b.title = WORLDS[b.dataset.go].line; b.onclick = () => go(b.dataset.go); }); $$('nav button').forEach(b => { b.onclick = () => { S.tab = b.dataset.tab; document.body.dataset.tab = S.tab; $$('nav button').forEach(c => c.setAttribute('aria-selected', c === b)); if (view && view.awake) wordsNow(); keep(); }; });
 $('#play').title = $('#play').dataset.tip;
 const helpOn = on => { helping = on; press($('#help'), on); document.body.classList.toggle('helping', on); if (on) toast('Tap any control to read what it does. Tap ? again to finish.'); }; $('#help').onclick = () => helpOn(!helping);
 for (const t of ['pointerdown', 'mousedown', 'click', 'touchstart']) document.addEventListener(t, e => { if (!helping || e.target.closest('#help') || e.target.closest('nav')) return; const c = e.target.closest('[data-tip]'); if (t !== 'touchstart' || c) { if (c || e.target.closest('button,select,input,canvas')) { if (e.cancelable && t !== 'touchstart') e.preventDefault(); e.stopPropagation(); } } if (t === 'click' && c) toast(c.dataset.tip, 6000); }, { capture: true, passive: t === 'touchstart' });
 canvas.dataset.tip = 'Tap someone to talk to just them. Tap them again to talk to everyone. Animals and mirror balls can be tapped too.'; canvas.title = canvas.dataset.tip;
 canvas.addEventListener('click', e => { if (!view || !view.awake) return; const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 410, y = (e.clientY - r.top) / r.height * 246; const thing = view.x.vw_click(x, y); if (thing >= 0) { ask(thing, 0, 15); return; } let best = 4, d = 26; spots.forEach(([a, b], i) => { const q = Math.hypot(a - x, b - 16 - y); if (q < d) { d = q; best = i; } }); const give = playing ? view.x.vw_offer() : -1; if (give >= 0 && best < 4) { ask(give, 0, 1 << best); return; } choose(best === chosen ? 4 : best); });
-document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button,input,select,dialog,summary')) { e.preventDefault(); play(!playing); } if (e.key === 'Escape' && helping) helpOn(false); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (playing && ctx && ctx.state !== 'running') ctx.resume(); awake(); } }); addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button,input,select,dialog,summary')) { e.preventDefault(); toggle(); } if (e.key === 'Escape' && helping) helpOn(false); });
+document.addEventListener('visibilitychange', () => { if (miming) worker.postMessage({ t: 'mime', on: false }); if (!document.hidden) { if (miming) mime(true); if (playing && ctx && ctx.state !== 'running') ctx.resume(); awake(); } }); addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} });
 new ResizeObserver(sized).observe($('#house')); big.addEventListener('change', build);
 
 // ---------------------------------------------------------------- start
 let workletText; setTimeout(() => { if (!booted && /^Waking/.test($('#wait').textContent)) $('#wait').textContent = "They're taking a long time to wake. Try reloading the page, or another browser."; }, 20000); (async () => {
   try {
     build(); sized(); workletText = blobOf('j-worklet'); workerURL = URL.createObjectURL(new Blob([blobOf('j-worker')], { type: 'text/javascript' }));
-    mods = await WebAssembly.compile(un64(blobOf('w-music'))); ogg = ['violin', 'bass', 'keys'].map(n => un64(blobOf('s-' + n)).buffer);
+    mods = await WebAssembly.compile(un64(blobOf('w-music'))); ogg = ['violin', 'viola', 'cello', 'keys', 'ravi', 'otto', 'slainte', 'piano', 'bass', 'jazz', 'mud', 'metal'].map(n => un64(blobOf('s-' + n)).buffer);
     worker = new Worker(workerURL); worker.onerror = e => toast('Something went wrong: ' + e.message, 9000);
     worker.onmessage = e => { const m = e.data; if (m.t === 'look') { if (m.w !== S.world) return; if (m.frame < 0) looks = []; looks.push(m); if (looks.length > 400) take(looks.shift()); } else if (m.t === 'state') { S.saved[m.w] = to64(new Uint8Array(m.b)); keep(); } else if (m.t === 'ready') { booted = true; $('#wait').hidden = true; $('#wait').style.display = 'none'; } else if (m.t === 'idle') { sleepAt = setTimeout(() => { if (!playing && ctx) ctx.suspend(); }, 800); } else if (m.t === 'slow') { if (S.light === 'auto' && S.world === 'dance') { worker.postMessage({ t: 'quality', q: 0 }); S.light = 'on'; keep(); build(); toast('Switched to the lighter sound, because this device was falling behind. You can change it back under More.'); } } else if (m.t === 'kept') midi(m.list, m.w); else if (m.t === 'error') toast('Something went wrong: ' + m.m, 9000); };
-    worker.postMessage({ t: 'boot', mods, ogg, quality: S.light === 'on' ? 0 : 1 }); worker.postMessage({ t: 'free', on: S.free }); await document.fonts.ready; await go(S.world); requestAnimationFrame(frame);
+    worker.postMessage({ t: 'boot', mods, ogg, quality: S.light === 'on' ? 0 : 1 }); worker.postMessage({ t: 'free', on: S.free }); await document.fonts.ready; await go(S.world); requestAnimationFrame(frame); const up = setInterval(() => { if (booted) { clearInterval(up); begin(); } }, 40);
   } catch (e) { $('#wait').textContent = typeof WebAssembly === 'undefined' || /compile|simd|wasm/i.test(e.message || '') ? 'This browser is too old to run Music People. It needs one from 2023 or later.' : 'It didn\'t start: ' + e.message; }
 })();

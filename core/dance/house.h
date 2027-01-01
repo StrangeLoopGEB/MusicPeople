@@ -15,11 +15,11 @@ namespace dance
 {
 enum Who { Morag, Eck, Isla, Shug, kPeople, Mic = kPeople, kParts };   // the kitchen mic is a fifth part, sung by whoever is at it
 enum Room { rPads, rAcid, rDrums, rTv, rKitchen, rBass, kRooms, rNowhere = -1 };
-enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aTv, aKitchen, aVisit, aSit, aHide, aDance, aChat, aTell, aSing, aSwitch, aGone, aFridge, aFetch /* the dog, after a can */, aBin };
+enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aTv, aKitchen, aVisit, aSit, aHide, aDance, aChat, aTell, aSing, aSwitch, aGone, aFridge, aFetch /* the dog, after a can */, aBin, aEat, aAsleep };
 enum Plan { pNone, pJam, pArgue, pFiddle };
 enum Ask { qNote, qIdea, qBusy, qCalm, qBreak, qBack, qStir, qPeace, qDrop, qLights, qGenre, kAsks };
-enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sTv, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sHello, sBye, sWoo, sChat, sTell, sGenre, sOut, sMeh, sLights, sSing, sBeer, sPack, sNoBeer, kSays };
-enum Line { dUp, dKettle, dTelly, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dOldTune, dRhythm, dMoves, dYes, dArrive, dGone, dGoneHome, dThrown, dTold, dNewGenre, dAllGenre, dLightsOn, dLightsOff, dSings, dPals, dPack, dBeer, dTidy, dDry };
+enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sTv, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sHello, sBye, sWoo, sChat, sTell, sGenre, sOut, sMeh, sLights, sSing, sBeer, sPack, sNoBeer, sRider, sYum, sSleepy, sWoke, kSays };
+enum Line { dUp, dKettle, dTelly, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dOldTune, dRhythm, dMoves, dYes, dArrive, dGone, dGoneHome, dThrown, dTold, dNewGenre, dAllGenre, dLightsOn, dLightsOff, dSings, dPals, dPack, dBeer, dTidy, dDry, dPizza, dDogPizza, dSpark, dWoke, dNoPizza };
 
 inline constexpr int kFloorY[3] = { 230, 164, 98 };
 struct RoomInfo { int floor, side; };
@@ -126,10 +126,11 @@ struct Body
 };
 /** An empty, on the floor until the dog gets to it. */
 struct Can { float x = 0; int f = 0, room = 0, colour = 0; bool on = false; };
-inline constexpr int kCans = 16; inline constexpr float kFridgeX = 50, kBinX = 146;
+inline constexpr int kCans = 16; inline constexpr float kFridgeX = 50, kBinX = 146, kTableX = 122, kSofa[2] = { 268, 310 };
 struct Person : Body
 {
     int beer = 0;       // the bar it runs out, or 0
+    int food = 0 /* a slice, until this bar */, nap = 0 /* asleep in front of the telly until this bar */;
     int id = 0, since = 0, until = 0, follow = 0, host = 0, plan = pNone, hold = 0;
     float bored = 0, cross = 0, extra = 0;
     bool forced = false, sulky = false, took = false;
@@ -141,7 +142,7 @@ struct Person : Body
 };
 struct Guest : Body
 {
-    int beer = 0, pack = 0 /* brought, and not in the fridge yet */;
+    int beer = 0, pack = 0 /* brought, and not in the fridge yet */, food = 0, bunk = 0;
     int who = -1, until = 0, stay = 0, pal = -1, host = 0, wish = 0, wishKind = 0; float fun = 0.6f;
     int say = sNone, sayPick = 0, sayUntil = 0;
 };
@@ -159,6 +160,7 @@ public:
     int genre = gTechno; bool lights = false; int singer = -1, word = 0;   // singer: 0-3 the four, 4 up the guests
 
     Rng thirst; Can can[kCans]; int fridge = 4, open = 0 /* the fridge door, until this step */, bin = 0, mouth = 0, after = -1 /* which can the dog's going for */, brought = 0, drunk = 0, dropped = 0, tidied = 0;    // beer has dice of its own
+    Rng hunger; Guest rider; int riderNext = 10, riding = 0 /* 1 on his way in, 2 putting them down, 3 on his way out */, boxes = 0, slices = 0, delivered = 0, eaten = 0, dogEats = 0 /* until this bar */, dogAte = 0, slept = 0;    // and so have pizza and sleep
 
     int bar() const { return n >> 4; }
     int songBar() const { return (int) (tick / 192); }
@@ -170,7 +172,7 @@ public:
 
     void reset (uint32_t seed, const Memory& m, const Rules& k)
     {
-        *this = House(); mem = m; rng.seed (seed); thirst.seed (seed * 37u + 5u); key = k.key; genre = genreKnob = k.genre; setSpeed (k); prog = kGenre[genre].prog[0];
+        *this = House(); mem = m; rng.seed (seed); thirst.seed (seed * 37u + 5u); hunger.seed (seed * 41u + 9u); riderNext = hunger.i (6, 16); key = k.key; genre = genreKnob = k.genre; setSpeed (k); prog = kGenre[genre].prog[0];
         for (int i = 0; i < kPeople; ++i)
         {
             auto& r = p[i]; r.id = i; r.x = (float) kCast[i].homeX; r.at = kCast[i].room; r.f = kRoom[r.at].floor; r.act = aPlay; r.cross = m.cross[i]; r.genre = genre; r.bored = i ? 0.2f : 0.0f;
@@ -375,7 +377,20 @@ private:
         if (r.nw) return false;
         r.at = r.to; r.act = r.then; return true;
     }
-    void walkAll() { for (auto& r : p) if (walk (r, 4.2f)) { if (r.flick) flick (r, r.id, false); else arrive (r); } for (auto& q : guest) if (q.who >= 0 && walk (q, 4.2f)) guestArrive (q); if (walk (dog, 6.0f)) dogArrive(); }
+    void walkAll() { for (auto& r : p) if (walk (r, 4.2f)) { if (r.flick) flick (r, r.id, false); else arrive (r); } for (auto& q : guest) if (q.who >= 0 && walk (q, 4.2f)) guestArrive (q); if (walk (dog, 6.0f)) dogArrive(); if (riding && walk (rider, 5.4f)) riderArrive(); }
+
+    // ---- pizza, and what comes after it
+    template <typename T> bool slice (T& q) { if (slices <= 0) return false; --slices; ++eaten; q.food = bar() + 3; if (hunger.chance (0.4f)) { q.say = sYum; q.sayPick = hunger.i (0, 999); q.sayUntil = n + 22; } if (slices == 0) note (dNoPizza, 0, 0); return true; }
+    int asleep() const { int c = 0; for (auto& q : guest) c += q.who >= 0 && (q.act == aAsleep || (q.act == aWalk && q.then == aAsleep)); return c; }
+    void riderArrive() { if (riding == 1) { riding = 2; rider.until = bar() + 1; rider.dir = 1; const int m = hunger.i (2, 3); boxes = m; slices = m * 6; ++delivered; note (dPizza, m, 0); rider.say = sRider; rider.sayPick = hunger.i (0, 999); rider.sayUntil = n + 30; for (auto& q : guest) if (q.who >= 0 && q.act == aDance && ! q.food && hunger.chance (0.5f)) go (q, rKitchen, plate (slot (q)), aEat); } else { riding = 0; riderNext = bar() + hunger.i (26, 52); } }
+    static float plate (int i) { return i % 2 ? kTableX + 14.0f + (float) i * 2 : kTableX - 14.0f - (float) i * 2; }
+    void pizzaBar()
+    {
+        const int b = bar(); if (riding == 0 && b >= riderNext && slices == 0) { rider = Guest(); rider.who = 0; rider.x = -14; rider.f = 0; riding = 1; go (rider, rKitchen, kTableX - 13, aEat); } if (riding == 2 && b > rider.until) { riding = 3; go (rider, rKitchen, -14, aGone); }
+        for (auto& r : p) { if (r.food && b >= r.food) r.food = 0; if (r.act == aKitchen && ! r.food && slices > 0 && b + 2 < r.until && hunger.chance (0.6f)) { const int until = r.until; go (r, rKitchen, plate (r.id), aEat); r.until = until; } if (r.nap && (r.act != aTv || b >= r.nap)) r.nap = 0; if (r.act == aTv && ! r.nap && b + 3 < r.until && b > r.since && hunger.chance (0.14f)) { r.nap = r.until - 1; ++slept; r.say = sSleepy; r.sayPick = hunger.i (0, 999); r.sayUntil = n + 16; note (dSpark, r.id, 0); } } for (auto& q : guest) if (q.food && b >= q.food) q.food = 0;
+        if (dogEats && b >= dogEats) dogEats = 0; if (! dogEats && slices > 0 && ! mouth && dog.act == aSit && hunger.chance (0.12f)) go (dog, rKitchen, kTableX - 24, aEat);
+    }
+
     // ---- beer
     int empties() const { int c = 0; for (auto& q : can) c += q.on; return c; }
     template <typename T> bool take (T& q) { open = n + 14; if (fridge <= 0) { if (thirst.chance (0.5f)) { q.say = sNoBeer; q.sayPick = thirst.i (0, 999); q.sayUntil = n + 22; note (dDry, 0, 0); } return false; } --fridge; ++drunk; q.beer = bar() + thirst.i (5, 11); if (thirst.chance (0.4f)) { q.say = sBeer; q.sayPick = thirst.i (0, 999); q.sayUntil = n + 22; } return true; }
@@ -383,13 +398,14 @@ private:
     template <typename T> void drop (T& q) { if (! q.beer || bar() < q.beer || q.at == rNowhere || q.act == aWalk || q.cl > 0) return; q.beer = 0; for (auto& c : can) if (! c.on) { c.on = true; c.x = std::clamp (q.x + (float) thirst.i (-7, 7), 26.0f, 378.0f); if (q.at == rKitchen && std::abs (c.x - kBinX) < 9) c.x -= 16; c.f = q.f; c.room = q.at; c.colour = thirst.i (0, 2); ++dropped; return; } }
     void dogArrive()
     {
-        if (dog.act == aFetch) { dog.act = aSit; if (after >= 0 && can[after].on && ! mouth) { can[after].on = false; mouth = 1 + can[after].colour; go (dog, rKitchen, kBinX + 13, aBin); } after = -1; }
+        if (dog.act == aEat) { dog.act = aSit; dog.dir = 1; if (slices > 0) { --slices; ++dogAte; dogEats = bar() + 3; note (dDogPizza, 0, 0); if (slices == 0) note (dNoPizza, 0, 0); } }
+        else if (dog.act == aFetch) { dog.act = aSit; if (after >= 0 && can[after].on && ! mouth) { can[after].on = false; mouth = 1 + can[after].colour; go (dog, rKitchen, kBinX + 13, aBin); } after = -1; }
         else if (dog.act == aBin) { dog.act = aSit; dog.dir = -1; if (mouth) { mouth = 0; ++bin; ++tidied; if (tidied == 1 || thirst.chance (0.35f)) note (dTidy, 0, 0); } }
     }
     void drinks()
     {
         for (auto& q : guest) if (q.who >= 0) drop (q); for (auto& r : p) { drop (r); if (r.act == aKitchen && ! r.beer && bar() + 2 < r.until && fridge > 0 && thirst.chance (0.10f)) { const int until = r.until; go (r, rKitchen, kFridgeX + 4, aFridge); r.until = until; } }
-        if (dog.act == aWalk) return; for (auto& w : row) if (w.on) return; if (mouth) { go (dog, rKitchen, kBinX + 13, aBin); return; } if (! thirst.chance (0.6f)) return;
+        if (dog.act == aWalk || dogEats) return; for (auto& w : row) if (w.on) return; if (mouth) { go (dog, rKitchen, kBinX + 13, aBin); return; } if (! thirst.chance (0.6f)) return;
         float best = 1e9f; after = -1; for (int i = 0; i < kCans; ++i) if (can[i].on) { const float d = std::abs (can[i].x - dog.x) + 200.0f * (float) std::abs (can[i].f - dog.f); if (d < best) { best = d; after = i; } } if (after >= 0) go (dog, can[after].room, can[after].x, aFetch);
     }
     void arrive (Person& r)
@@ -403,7 +419,7 @@ private:
             if (r.plan != pArgue) r.plan = rng.chance (temperNow * (0.25f + 0.5f * kCast[r.id].temper + (r.cross + h.cross) * 0.6f) * (1 - mem.bond[r.id][h.id])) ? pArgue : pJam;
             r.until = b + (r.forced ? 1 : rng.i (3, 6)); r.forced = false; speak (r, sVisit); note (dDropIn, r.id, h.id);
         }
-        else if (r.act == aFridge) { take (r); r.act = aKitchen; r.dir = -1; }
+        else if (r.act == aFridge) { take (r); r.act = aKitchen; r.dir = -1; } else if (r.act == aEat) { slice (r); r.act = aKitchen; r.dir = r.x < kTableX ? 1 : -1; }
         else if (r.act == aSing) { if (singer >= 0) { r.act = aKitchen; return; } singer = r.id; word = rng.i (0, kWords - 1); r.dir = -1; note (dSings, 99, r.id); }
         else r.dir = 1;
     }
@@ -412,7 +428,9 @@ private:
         r.host = h.id; r.plan = angry ? pArgue : pNone; r.forced = angry; const int s = kRoom[kCast[h.id].room].side;
         go (r, kCast[h.id].room, (float) (kCast[h.id].homeX + (s ? -30 - r.id * 5 : 30 + r.id * 5)), aVisit);
     }
-    bool canGo (int i) const { int c = 0; bool rhythm = false; for (int j = 0; j < kPeople; ++j) if (j != i && sounding (j)) { ++c; rhythm |= j < 2; } return c >= 2 && rhythm; }
+    /** Playing, and not about to have to walk home first: somebody rowing in the kitchen will. */
+    bool settled (int j) const { return sounding (j) && (p[j].act != aArgue || p[j].at == kCast[j].room); }
+    bool canGo (int i) const { int c = 0; bool rhythm = false; for (int j = 0; j < kPeople; ++j) if (j != i && settled (j)) { ++c; rhythm |= j < 2; } return c >= 2 && rhythm; }
     void leave (Person& r, const Rules& k, int where = rNowhere)
     {
         speak (r, sBored);
@@ -459,6 +477,7 @@ private:
         if (q.act == aGone) { q.who = -1; q.act = aSit; q.x = -14; q.f = 0; return; }
         if (q.act == aSwitch) { flick (q, q.who, true); return; }
         if (q.act == aFridge) { q.dir = -1; q.until = b + 1; if (q.pack) { fridge += q.pack; ++brought; q.pack = 0; note (dPack, q.who, 0); } if (! q.beer) take (q); return; }
+        if (q.act == aEat) { q.dir = q.x < kTableX ? 1 : -1; q.until = b + 2; slice (q); return; } if (q.act == aAsleep) { q.dir = 1; q.until = b + hunger.i (8, 18); ++slept; q.say = sSleepy; q.sayPick = hunger.i (0, 999); q.sayUntil = n + 14; note (dSpark, q.who, 1); return; }
         if (q.act == aDance) { q.dir = g.chance (0.5f) ? 1 : -1; if (g.chance (0.3f)) speak (q, sWoo); }
         if (q.act == aSing) { if (singer >= 0) { dance (q, rKitchen); return; } singer = 4 + slot (q); word = pickWord (q.who); q.dir = -1; q.until = b + g.i (2, 6); note (dSings, q.who, 0); }
         if (q.act == aChat)
@@ -489,11 +508,14 @@ private:
             if ((b >= q.stay || q.fun < 0.12f || guests() > want + 1) && q.act == aDance) { const bool happy = q.fun > 0.4f; float& f = mem.fond[q.who]; f = std::clamp (f + (happy ? 0.25f : -0.25f), -1.0f, 1.0f); note (happy ? dGoneHome : dGone, q.who, 0); goHome (q, happy ? sBye : sMeh); continue; }
             if (b < q.until) continue;
             if (q.act == aFridge) { if (thirst.chance (0.12f) && q.beer) note (dBeer, q.who, 0); dance (q, rKitchen); continue; }
+            if (q.act == aEat) { dance (q, rKitchen); continue; } if (q.act == aAsleep) { q.say = sWoke; q.sayPick = hunger.i (0, 999); q.sayUntil = n + 24; note (dWoke, q.who, 1); q.fun = std::max (q.fun, 0.5f); q.stay = std::max (q.stay, b + 10); dance (q, rTv); continue; }
             if (q.act == aTell) { tell (q, k); continue; }
             if (q.act == aSing) singer = -1;
             if (q.act == aChat) { auto& o = guest[q.pal]; if (g.chance (0.75f)) { q.fun = std::min (1.0f, q.fun + 0.15f); o.fun = std::min (1.0f, o.fun + 0.15f); if (g.chance (0.4f)) note (dPals, q.who, o.who); const int room = o.at; dance (o, room); dance (q, room); } else { speak (o, sMeh); o.fun *= 0.7f; dance (o, q.at == rTv ? rKitchen : rTv); dance (q); } continue; }
             // bored of dancing, so what next?
             if (! q.beer && b + 4 < q.stay && thirst.chance (fridge > 0 ? 0.40f : 0.05f)) { go (q, rKitchen, kFridgeX + (float) (slot (q) % 3) * 5, aFridge); continue; }
+            if (slices > 0 && ! q.food && hunger.chance (0.4f)) { go (q, rKitchen, plate (slot (q)), aEat); continue; }
+            if (b + 6 < q.stay && hunger.chance (q.at == rTv ? 0.50f : 0.16f) && asleep() < 2) { int spot = hunger.i (0, 1); for (auto& o : guest) if (&o != &q && o.who >= 0 && o.bunk == spot + 1 && (o.act == aAsleep || o.then == aAsleep)) spot = 1 - spot; q.bunk = spot + 1; go (q, rTv, kSofa[spot], aAsleep); continue; }
             const float x = g.f();
             if (x < 0.22f + (mine ? 0.0f : 0.14f) && playing) { int c[kPeople], m = 0; for (int i = 0; i < kPeople; ++i) if (sounding (i) && p[i].act != aArgue) c[m++] = i; if (m) { q.host = c[g.i (0, m - 1)]; q.wishKind = ! mine && g.chance (0.65f) ? (int) qGenre : g.one ({ qIdea, qBusy, qCalm, qDrop }); q.wish = kGuest[q.who].taste; const auto& h = kCast[q.host]; go (q, h.room, (float) (h.homeX + (kRoom[h.room].side ? -46 + slot (q) * 2 : 46 - slot (q) * 2)), aTell); continue; } }
             if (x < 0.5f && singer < 0) { go (q, rKitchen, kMicX + 8, aSing); continue; }
@@ -598,7 +620,7 @@ private:
                 r.bored = 0.1f; home (r);
             }
         }
-        onGuests (k); drinks();
+        onGuests (k); drinks(); pizzaBar();
         int c = 0; for (int i = 0; i < kPeople; ++i) c += sounding (i);
         if (c < 2 && b > 3) for (auto& r : p)
         {
@@ -606,7 +628,7 @@ private:
             if (a == aTv || a == aKitchen || a == aSing || (a == aVisit && r.plan != pArgue)) { r.flick = false; home (r); }
             if (r.act == aReady && c == 0) { r.act = r.sulky ? aSulk : aPlay; r.sulky = false; r.until = b + 8; r.genre = genre; fresh (r, k); r.since = b; r.bored = 0; ++c; }   // no waiting for the phrase if nobody's playing
         }
-        if (dog.act != aWalk && b % 8 == 5) { const auto& q = p[g.i (0, 3)]; if (q.at != rNowhere && q.act != aArgue && ! mouth) go (dog, q.at, std::clamp (q.x + 22, 40.0f, 372.0f), aSit); }
+        if (dog.act != aWalk && ! dogEats && b % 8 == 5) { const auto& q = p[g.i (0, 3)]; if (q.at != rNowhere && q.act != aArgue && ! mouth) go (dog, q.at, std::clamp (q.x + 22, 40.0f, 372.0f), aSit); }
     }
     void crash (Events& out) { Event e; e.step = n; e.who = Morag; e.note = nCrash; e.vel = 96; e.len = 4; out.add (e); }
 

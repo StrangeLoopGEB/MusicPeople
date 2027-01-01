@@ -1,3 +1,4 @@
+# Made Goldberg's violin. The double bass it also made, for the cello, isn't used since 0.11.0: see takes.py. Don't run this over zones.h as it stands.
 import numpy as np, os, subprocess, json
 from scipy.io import wavfile
 from scipy.signal import resample_poly, butter, sosfiltfilt

@@ -19,8 +19,8 @@ static pix::String diaryText (const Diary& d)
         case dMadeUp: return a + " and " + b + " have made up"; case dStormed: return a + " stormed off. Both are sulking"; case dSulkOver: return a + " has stopped sulking"; case dBack: return a + " is back at " + A.kit;
         case dShared: return a + " has spliced in some of " + b + "'s tape"; case dMoves: return "Two agreed: everything now rests on " + noteName (d.a); case dYes: return a + " says yes, for about " + pix::String (d.b) + " bars";
         case dToDeck: return a + " has gone to turn over a card"; case dCard: return a + ": " + quote (d.b); case dDealt: return "You've turned over a card: " + quote (d.b); case dGiven: return "You gave " + a + " a card: " + quote (d.b); case dCardOver: return a + " has put the card back"; case dWeather: return "The weather has changed"; case dOldLoop: return a + " has found an old tape";
-        case dPerch: return pix::String ("Cuddy is sitting on ") + A.kit; case dOff: return a + " has lifted Cuddy off " + A.kit; case dKept: return a + " has kept what Cuddy played"; case dStroll: return pix::String ("Cuddy is walking along ") + A.kit; case dBat: return "Cuddy has got hold of the tape";
-        case dStare: return "Cuddy is staring at nothing at all"; case dMug: return "Cuddy has pushed a mug off the table"; case dEaten: return "Cuddy has eaten " + a + "'s card"; case dFish: return "Cuddy has brought " + a + " a fish"; case dZoom: return "Cuddy is running about for no reason"; case dNap: return "Cuddy is asleep";
+        case dPerch: return pix::String ("Dinah is sitting on ") + A.kit; case dOff: return a + " has lifted Dinah off " + A.kit; case dKept: return a + " has kept what Dinah played"; case dStroll: return pix::String ("Dinah is walking along ") + A.kit; case dBat: return "Dinah has got hold of the tape";
+        case dStare: return "Dinah is staring at nothing at all"; case dMug: return "Dinah has pushed a mug off the table"; case dEaten: return "Dinah has eaten " + a + "'s card"; case dFish: { static const char* const in[kRooms] = { "Hilda's room", "Aidan's room", "Nell's room", "the sea room", "the kitchen", "Wilf's room" }; return pix::String ("Dinah has caught a fish, and is eating it in ") + in[std::clamp (d.a, 0, kRooms - 1)]; } case dBones: return "Dinah has finished. There's only a skeleton left"; case dTidy: return a + " has cleared up the fish bones"; case dZoom: return "Dinah is running about for no reason"; case dNap: return "Dinah is asleep";
         case dSpace: return "Cat on a synthesizer, in space"; case dLanded: return "They're back in Northumberland";
         default: return {};
     }
@@ -31,7 +31,7 @@ static pix::String sayText (int say, int pick)
         { "It can run without me", "I'll leave that going", "Fresh air", "I've stopped hearing it" }, { "Somebody should stay" }, { "Tide's coming in", "Is that a seal?", "Listen to that", "You can still hear the loop" }, { "Tea?", "Who had the last biscuit?", "Mind the cat" },
         { "It's the SAME NOTE!", "That was my tape!", "You call that restraint?", "Too many notes!", "Leave the gap ALONE!" }, { "Sorry. It was a good gap", "Fair point", "Shall we start again?" }, { "Hmm.", "I'll just do the one, then" }, { "Right, my own thing now", "That's enough of that" },
         { "What's that one?", "I could hear it from downstairs", "Leave it on" }, { "Can I have that bit?", "Oh, that's lovely", "Don't touch it" }, { "Not NOW!" }, { "They said WHAT?" }, { "Leave us be!" }, { "Right then", "Oh, I like this one", "That might work" }, { "What does it mean?", "Is that an instruction?", "Upside down? No.", "Hm." },
-        { "Off you get, Cuddy", "I'm using that!", "Down, please" }, { "Actually, leave that in", "That's better than mine" }, { "Cuddy! The tape!", "That's the only copy!" }, { "Cuddy!", "On purpose!", "That was my good mug" }, { "He's eaten it", "I hadn't finished that" }, { "Er. Thank you.", "Is it for me?", "Lovely. A fish." }, { "Are we moving?", "Where's the sea gone?", "Has anyone fed him?", "Mind the stars" } };
+        { "Off you get, Dinah", "I'm using that!", "Down, please" }, { "Actually, leave that in", "That's better than mine" }, { "Dinah! The tape!", "That's the only copy!" }, { "Dinah!", "On purpose!", "That was my good mug" }, { "He's eaten it", "I hadn't finished that" }, { "Er. Is it for me?", "Not on the rug!", "Lovely. A fish.", "Oh, Dinah" }, { "Are we moving?", "Where's the sea gone?", "Has anyone fed him?", "Mind the stars" }, { "It's looking at me", "Where's the bin?", "Every single bone", "That cat eats better than us" } };
     const auto& v = w[std::clamp (say, 0, (int) kSays - 1)]; return v.empty() ? pix::String() : pix::String (v[(size_t) pick % v.size()]);
 }
 }
@@ -59,15 +59,15 @@ public:
     mp::Strip strip (int i) const override;
     int diaryCount() const override { return h->nDiary; } int diaryBar (int i) const override { return h->diary[i].bar; } bool diaryLoud (int i) const override { const int l = h->diary[i].line; return l == dRow || l == dStormed || l == dSpace; } pix::String diary (int i) const override { return ui::diaryText (h->diary[i]); }
     int click (float x, float y) const override { return std::hypot (at[4].x - x, (at[4].y - perched() - 6 - y) * 1.3f) < 12 ? (int) qCat : -1; }
-    pix::String card (float& fresh) const override { if (h->shown < 0) { fresh = 0; return {}; } fresh = std::clamp (1 - (float) (h->n - h->shownAt) / 30, 0.0f, 1.0f); return kCard[h->shown].text; }
+    mp::Card card() const override;
     pix::String aside() const override { if (h->dealt >= 0) return pix::String ("Your card: ") + ui::quote (h->dealt) + ". Click whoever should have it"; return h->shown < 0 ? pix::String ("No cards drawn yet") : h->shownBy > 3 ? pix::String ("Last card, drawn by you: ") + ui::quote (h->shown) : pix::String ("Last card, drawn by ") + kCast[h->shownBy].name + ": " + ui::quote (h->shown); }
     int offer() const override { return h->dealt >= 0 ? (int) qDeal : -1; } pix::String offered() const override { return h->dealt >= 0 ? ui::quote (h->dealt) : pix::String(); } bool lit (int kind) const override { return kind == qDeal && h->dealt >= 0; }
 private:
-    void backdrop(); void sky (pix::Graphics&); void person (pix::Graphics&, const Person&, float glow); void puss (pix::Graphics&); void picture();
+    void backdrop(); void sky (pix::Graphics&); void person (pix::Graphics&, const Person&, float glow); void puss (pix::Graphics&); static void fish (pix::Graphics&, float x, float y, bool right, float left); void picture();
     /** Nothing weighs much up there. */
     float up (int i) const { return adrift * (4.5f + 2.5f * std::sin ((float) t * 0.8f + (float) i * 1.7f)); }
     float perched() const { const auto& c = h->cat; if ((c.act == cPerch || c.act == cStroll) && c.perch >= 0) return (float) kCast[c.perch].perchUp + (c.act == cPerch ? adrift * (13 + 4 * std::sin ((float) t * 0.6f)) : 0.0f); return c.act == cMug ? 22.0f : 0.0f; }
-    std::unique_ptr<House> h = std::make_unique<House>(); At at[5]; float beat[4] = {}, adrift = 0, meowed = 0, lamp = 0; int lastMugs = 0; double mugAt = -99; int wasStep = 0;
+    std::unique_ptr<House> h = std::make_unique<House>(); At at[5]; float beat[4] = {}, adrift = 0, meowed = 0, lamp = 0; int lastMugs = 0, sawCard = -999, sawGiven = 0; double mugAt = -99, cardAt = -99, gaveAt = -99; static void little (pix::Graphics& g, float x, float y) { px (g, C::k, x, y, 8, 10); px (g, C::w, x + 1, y + 1, 6, 8); px (g, C::steelD, x + 2, y + 3, 4, 1); px (g, C::steelD, x + 2, y + 5, 3, 1); } int wasStep = 0;
 };
 
 void ObliquePicture::backdrop()
@@ -140,6 +140,8 @@ void ObliquePicture::person (pix::Graphics& g, const Person& r, float glow)
         const float ax = right ? X + W : X - 5; p (c.top, ax, Y - 22, 5, 3); p (C::skin, right ? ax + 5 : ax - 2, Y - 24, 3, 3); p (C::k, right ? ax + 5 : ax - 6, Y - 33, 8, 10); p (C::w, right ? ax + 6 : ax - 5, Y - 32, 6, 8); p (C::steelD, right ? ax + 7 : ax - 4, Y - 30, 4, 1); p (C::steelD, right ? ax + 7 : ax - 4, Y - 28, 3, 1); arm (right ? X - 2 : X + W - 1, Y - 20);
     }
     else if (own) { const float q = running && h->sounding (r.id) ? std::round (glow * 2) : 0.0f; p (r.id == Nell ? (pix::uint32) C::w : c.top, right ? X + W - 1 : X - 5, Y - 20, 6, 3); p (C::skin, right ? X + W + 5 : X - 7, Y - 20 + q, 3, 3); p (r.id == Nell ? (pix::uint32) C::w : c.shade, right ? X + W - 3 : X - 3, Y - 17, 6, 3); p (C::skin, right ? X + W + 3 : X - 5, Y - 16 - q, 3, 3); }
+    else if (r.held >= 0 && walk) { arm (X - 2, Y - 21 + st); p (c.top, right ? X + W - 1 : X - 4, Y - 20, 5, 3); little (g, right ? X + W + 2 : X - 10, Y - 27); p (C::skin, right ? X + W + 3 : X - 4, Y - 20, 3, 3); }
+    else if (r.act == aTidy) { arm (X + W - 1, Y - 20); p (c.top, X - 4, Y - 18, 5, 3); p (C::skin, X - 5, Y - 15, 3, 3); for (int i = 0; i < 4; ++i) p (C::w, X - 11.0f + i * 2, Y - 13 - (i % 2), 1, 4); p (C::w, X - 12, Y - 12, 9, 1); }
     else { arm (X - 2, Y - 21 + st); arm (X + W - 1, Y - 21 + (walk ? 1 - st : 0)); if (r.act == aKitchen) { p (C::cream, right ? X + W + 1 : X - 4, Y - 16, 4, 4); if (running) p (0x60ffffff, (right ? X + W + 2 : X - 3) + std::sin (tt * 3), Y - 21, 1, 3); } }
     const float H = std::round (x) - 4, hy = Y - 31; p (C::skin, H, hy, 8, 9); p (C::skin, right ? H + 8 : H - 1, hy + 4, 1, 2); p (C::k, right ? H + 4 : H + 3, hy + 3, 1, 2); p (C::k, right ? H + 7 : H, hy + 3, 1, 2); if (argue) p (0xff5e1010, right ? H + 4 : H + 1, hy + 6, 3, 2);
     if (r.id == Hilda) { p (c.hair, H - 1, hy - 2, 10, 4); p (c.hair, right ? H - 1 : H + 5, hy, 4, 9); p (C::dark, right ? H + 3 : H, hy + 2, 5, 1); p (C::dark, right ? H + 3 : H + 2, hy + 3, 1, 2); }
@@ -148,7 +150,19 @@ void ObliquePicture::person (pix::Graphics& g, const Person& r, float glow)
     if (r.id == Wilf) { p (c.hair, H, hy + 6, 8, 5); p (c.hair, right ? H - 1 : H + 7, hy + 2, 2, 6); p (0xff2b3640, H - 1, hy - 3, 10, 4); p (0xff3b4a57, H - 1, hy, 10, 2); if (argue) p (0xff5e1010, right ? H + 4 : H + 1, hy + 7, 3, 2); }
 }
 
-/** Cuddy, in all his moods. */
+/** The card, as it's turned over. It comes up out of the hand of whoever drew it, turns round, stays long enough to be read with a line back to them,
+    and goes back to where it came from. One you've drawn comes up from the bottom of the picture, and one you've given goes to whoever got it. */
+mp::Card ObliquePicture::card() const
+{
+    mp::Card c; auto ease = [] (float u) { u = std::clamp (u, 0.0f, 1.0f); return u * u * (3 - 2 * u); }; auto handOf = [this] (int i, float& x, float& y) { x = at[i].x + (h->p[i].dir > 0 ? 9.0f : -9.0f); y = at[i].y - up (i) - 28; }; if (const float s = (float) (t - gaveAt); s < 0.9f && h->gave >= 0)
+    {   // on its way to somebody
+        const float u = ease (s / 0.8f); float x, y; handOf (h->gaveTo, x, y); c.on = true; c.text = kCard[h->gave].text; c.head = pix::String ("For ") + kCast[h->gaveTo].name; c.x = c.fx = 205 + (x - 205) * u; c.y = c.fy = 200 + (y - 200) * u - 26 * std::sin (u * 3.1416f); c.size = 0.5f - 0.42f * u; return c;
+    }
+    const float s = (float) (t - cardAt); if (h->shown < 0 || s > 7.2f || (h->shownBy > 3 && h->dealt < 0)) return c; const bool you = h->shownBy > 3; float fx = 205, fy = 240; if (! you) handOf (h->shownBy, fx, fy); const int fl = you ? 1 : h->p[h->shownBy].f; const float tx = you ? 205.0f : std::clamp (fx + (fx < 205 ? 40.0f : -20.0f), 104.0f, 306.0f), ty = you ? 122.0f : fl == 1 ? 68.0f : fl == 0 ? 126.0f : 150.0f;
+    const float out = ease ((s - 0.25f) / 0.75f), back = ease ((s - 6.3f) / 0.8f), u = out * (1 - back); c.on = true; c.text = kCard[h->shown].text; c.head = you ? pix::String ("You've drawn") : pix::String (kCast[h->shownBy].name) + (kCard[h->shown].everyone ? " has drawn, for everyone" : " has drawn"); c.fx = fx; c.fy = fy; c.x = fx + (tx - fx) * u; c.y = fy + (ty - fy) * u - 14 * std::sin (out * 3.1416f) * (1 - back); c.size = 0.08f + 0.92f * u; c.turn = -std::cos (ease ((s - 0.35f) / 0.75f) * 3.1416f); return c;
+}
+
+/** Dinah, in all his moods. */
 void ObliquePicture::puss (pix::Graphics& g)
 {
     const auto& d = h->cat; const float tt = (float) t; const bool go = d.act == aWalk && running, stroll = d.act == cStroll && running, u = d.dir > 0; const float X = std::round (at[4].x), Y = std::round (at[4].y - perched()); constexpr pix::uint32 fur = C::ginger, dark = C::gingerD, bib = C::w;
@@ -171,7 +185,11 @@ void ObliquePicture::puss (pix::Graphics& g)
     {
         const float s = 2 * std::sin (tt * (d.act == cMug ? 7.0f : 2.4f)); q (fur, -5, -8, 9, 8); q (fur, -3, -11, 7, 4); q (dark, -4, -7, 2, 4); q (dark, -1, -10, 2, 3); q (bib, 2, -8, 2, 6); q (fur, -9, -2, 5, 2); q (fur, -10, -4 + s * 0.5f, 2, 3); q (bib, 2, -1, 3, 1); head (0, -17, false);
         if (d.act == cStare) for (int i = 0; i < 3; ++i) p (0xffffffff, X + (u ? 16.0f : -18.0f) + i * 3, Y - 20, 1, 1); if (d.act == cBat) { const float b = running ? std::round (3 * std::sin (tt * 11)) : 0.0f; q (fur, 4, -15 + b, 7, 2); q (bib, 10, -16 + b, 2, 3); } if (d.act == cMug) { const float b = running ? std::round (1 + std::sin (tt * 6)) : 0.0f; q (fur, 4, -4, 4 + b, 2); q (bib, 7 + b, -4, 2, 2); }
-        if (d.act == cEat) { q (C::w, 7, -12, 5, 6 - std::fmod (tt * 2, 4.0f)); } if (d.act == cGift) { p (C::seaL, X + (u ? 10.0f : -20.0f), Y - 3, 9, 3); p (C::seaL, X + (u ? 18.0f : -22.0f), Y - 4, 3, 5); p (C::k, X + (u ? 11.0f : -13.0f), Y - 3, 1, 1); } return;
+        if (d.act == cEat) { q (C::w, 7, -12, 5, 6 - std::fmod (tt * 2, 4.0f)); } return;
+    }
+    if (d.act == cGift)
+    {   // head down, eating from the head end, until there's only the middle left
+        const float left = std::clamp ((float) (d.until * 16 - h->n) / std::max (1.0f, (float) (d.until - d.since) * 16), 0.0f, 1.0f), chew = running ? std::round (std::abs (std::sin (tt * 7)) * 2) : 0; q (fur, -9, -8, 11, 8); q (dark, -6, -8, 2, 4); q (dark, -2, -8, 2, 4); q (fur, -13, -3 + std::round (std::sin (tt * 3)), 5, 2); q (bib, 0, -4, 3, 4); fish (g, X + (u ? 8.0f : -8.0f), Y, u, left); head (0, -9 + chew, false); return;
     }
     // on the move
     const float gait = go || stroll ? (float) ((int) (tt * (d.legs > 0 || d.act == cZoom ? 16 : 6)) % 2) : 0.0f; if (d.legs > 0 && go) for (int i = 0; i < 4; ++i) q (0x90ffffff, -20.0f - (i * 7) % 11, -9.0f + i * 2, 8, 1);
@@ -179,6 +197,12 @@ void ObliquePicture::puss (pix::Graphics& g)
     if (d.fish) { q (C::seaL, 11, -9, 3, 7); q (C::seaL, 10, -3, 5, 2); q (C::k, 12, -8, 1, 1); } if (stroll) notes (3);
 }
 
+/** A fish lying at x, with this much of it left. At 0 it's a skeleton. */
+void ObliquePicture::fish (pix::Graphics& g, float x, float y, bool right, float left)
+{
+    auto q = [&] (pix::uint32 c, float a, float b, float w, float h2) { px (g, c, right ? x + a : x - a - w, y + b, w, h2); }; q (C::w, 1, -3, 12, 1); for (int i = 0; i < 5; ++i) q (C::w, 3.0f + i * 2, -5 + (i > 3 ? 1.0f : 0.0f), 1, i > 3 ? 3.0f : 5.0f); q (C::w, -2, -5, 4, 4); q (C::k, -1, -4, 1, 1); q (C::w, 13, -5, 1, 5); q (C::w, 14, -6, 1, 2); q (C::w, 14, -1, 1, 2);
+    const float eaten = 14 * (1 - left); if (left > 0.02f) { const float a = -2 + eaten; q (C::seaL, a, -5, std::max (0.0f, 12 - a), 5); q (0xffa9cfd0, a, -2, std::max (0.0f, 12 - a), 2); if (left > 0.6f) q (C::seaL, 12, -6, 3, 7); if (eaten < 3) q (C::k, 0, -4, 1, 1); }
+}
 void ObliquePicture::picture()
 {
     pix::Graphics g (lo); auto p = [&g] (pix::uint32 c, float x, float y, float w, float h2) { px (g, c, x, y, w, h2); }; const float tt = (float) t; const auto& R = h->p; sky (g);
@@ -214,7 +238,8 @@ void ObliquePicture::picture()
     for (auto& r : R) if (h->mad (r.id)) for (int i = 0; i < 10; ++i) { const float q = std::fmod (tt * 1.1f + i * 0.37f, 1.0f), cx = (float) kCast[r.id].homeX, cy = (float) kFloorY[kRoom[kCast[r.id].room].floor]; p (C::tape, cx - 24 + (i * 17) % 50 + std::sin (tt * 5 + i) * 3, cy - 22 - q * 34, 5, 1); p (C::tape, cx - 21 + (i * 17) % 50 + std::sin (tt * 5 + i) * 3, cy - 21 - q * 34, 1, 3); }
     // an empty place whose loop is still going round
     for (int i = 0; i < 4; ++i) if (R[i].alone && h->sounding (i) && running) for (int a = 0; a < 3; ++a) { const float z = std::fmod (tt * 0.35f + a * 0.333f, 1.0f); p (pix::Colour (0xffffffff).withAlpha (0.55f * (1 - z)).getARGB(), kCast[i].homeX - 6.0f + 4 * std::sin (z * 6 + a), kFloorY[kRoom[kCast[i].room].floor] - 26 - z * 20, 2, 2); }
-    for (auto& r : R) person (g, r, beat[r.id]);
+    for (auto& q : h->bones) if (q.room >= 0) fish (g, q.x - 6, (float) kFloorY[kRoom[q.room].floor], true, 0);
+    for (auto& r : R) { person (g, r, beat[r.id]); if (r.card >= 0 && r.act == aPlay && r.at == kCast[r.id].room) { const float x = kCast[r.id].homeX - 26.0f, y = (float) kFloorY[kRoom[r.at].floor]; p (C::woodD, x + 3, y - 14, 2, 14); p (C::woodD, x, y - 1, 8, 1); little (g, x, y - 24); } }
     if (h->cat.act == cHide) p (C::woodL, 112, 208, 34, 3); puss (g);
 }
 
@@ -222,6 +247,7 @@ void ObliquePicture::frame (double ms)
 {
     const double dt = pass (ms); auto follow = [&] (At& a, const Body& b) { const float X = b.drawX(), Y = b.drawY(); if (a.x < -20 || a.x == -1 || std::abs (X - a.x) > 60 || std::abs (Y - a.y) > 40) { a = { X, Y }; return; } const float q = 1 - std::exp (-(float) dt * 8); a.x += (X - a.x) * q; a.y += (Y - a.y) * q; };
     for (int i = 0; i < 4; ++i) { follow (at[i], h->p[i]); beat[i] = std::max (beat[i] * std::exp (-(float) dt * 2.2f), takeGlow (i)); } follow (at[4], h->cat); takeGlow (4);
+    if (h->shownAt != sawCard) { if (sawCard > -999 || h->n - h->shownAt < 24) { cardAt = t; if (h->n - h->shownAt > 60 || h->n < h->shownAt) cardAt = -99; } sawCard = h->shownAt; } if (h->given != sawGiven) { if (h->given == sawGiven + 1) gaveAt = t; sawGiven = h->given; }
     const float to = h->inSpace() ? 1.0f : 0.0f; adrift += (to - adrift) * (1 - std::exp (-(float) dt * 0.9f)); if (std::abs (to - adrift) < 0.004f) adrift = to; lamp += ((h->lamp() && running ? 1.0f : 0.0f) - lamp) * (1 - std::exp (-(float) dt * 5));
     if (h->cat.act == cGift && h->bar() - h->cat.since < 1) meowed = 1; meowed = std::max (0.0f, meowed - (float) dt * 0.6f); picture();
 }
@@ -232,8 +258,8 @@ pix::String ObliquePicture::status (int i) const
     switch (r.act)
     {
         case aArgue: { int o = -1; for (auto& w : h->row) if (w.on) o = w.a == i ? w.b : w.b == i ? w.a : o; return pix::String ("Arguing with ") + (o < 0 ? "someone" : kCast[o].name); }
-        case aSulk: return "Sulking, on one loop"; case aReady: return "Sitting down again"; case aSit: return pix::String ("Looking at the sea") + on; case aKitchen: return pix::String ("In the kitchen") + on; case aVisit: return "In with " + host; case aDraw: return "Turning over a card";
-        case aWalk: return (r.then == aReady ? pix::String (r.held >= 0 ? "Taking the card back to work" : "On the way back") : r.then == aVisit ? "Off to see " + host : r.then == aDraw ? pix::String ("Off to the cards") : r.then == aSit ? pix::String ("Off to the sea room") : pix::String ("Off to the kitchen"));
+        case aSulk: return "Sulking, on one loop"; case aReady: return "Sitting down again"; case aSit: return pix::String ("Looking at the sea") + on; case aKitchen: return pix::String ("In the kitchen") + on; case aVisit: return "In with " + host; case aDraw: return "Turning over a card"; case aTidy: return "Clearing up after the cat";
+        case aWalk: return (r.then == aReady ? pix::String (r.held >= 0 ? "Taking the card back to work" : "On the way back") : r.then == aVisit ? "Off to see " + host : r.then == aDraw ? pix::String ("Off to the cards") : r.then == aTidy ? pix::String ("Off to see to the fish bones") : r.then == aSit ? pix::String ("Off to the sea room") : pix::String ("Off to the kitchen"));
         default: break;
     }
     if (r.follow && left > 0) return "Doing as asked, " + pix::String (left) + (left == 1 ? " bar left" : " bars left"); if (r.card >= 0) return kCard[r.card].doing; if (h->cat.act == cPerch && h->cat.perch == i) return "Playing round the cat"; const int l = r.loop.n; return l == 0 ? pix::String ("Listening") : r.bored > 0.75f ? pix::String ("Getting restless") : l == 1 ? pix::String ("Running one loop") : "Running " + pix::String (l) + " loops";

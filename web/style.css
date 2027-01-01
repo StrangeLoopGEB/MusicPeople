@@ -7,6 +7,8 @@
 [data-world=slainte]{--ground:#123a2c;--panel:#1f5743;--deep:#0a241b;--line:#5f9f83;--ink:#f6f0e0;--soft:#d5e2cf;--faded:#a5c4b0;--gold:#efc260;--good:#9ed98a;--hot:#ff9578;--p0:#ffab85;--p1:#a9d4ea;--p2:#f5a9bd;--p3:#ecd98a;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
 [data-world=dream]{--ground:#2a1040;--panel:#45206a;--deep:#180726;--line:#a05cc4;--ink:#fdeefb;--soft:#e8cdf0;--faded:#c39dd2;--gold:#ff8fd0;--good:#8fe0c0;--hot:#ff9a6a;--p0:#7fe0d8;--p1:#ffb06a;--p2:#ff9ad6;--p3:#a8e07c;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
 [data-world=vega]{--ground:#17323c;--panel:#24505a;--deep:#0c1f27;--line:#6fa3a3;--ink:#eefaf2;--soft:#c9e4da;--faded:#95bab4;--gold:#ffc04d;--good:#8ff0b0;--hot:#ff8a70;--p0:#d3b8f2;--p1:#ffa95c;--p2:#a4e87a;--p3:#7fe0e6;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
+[data-world=mud]{--ground:#33221a;--panel:#533a2a;--deep:#1c110c;--line:#a5774f;--ink:#fbeed6;--soft:#e6cfae;--faded:#c4a482;--gold:#ffc861;--good:#9fd6b0;--hot:#ff8c68;--p0:#8fd0d8;--p1:#ffb464;--p2:#ff9f94;--p3:#c4d98a;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
+[data-world=metal]{--ground:#1c191f;--panel:#38323c;--deep:#0e0c10;--line:#86798a;--ink:#f2eeee;--soft:#d6ced4;--faded:#aba0ab;--gold:#ff6f61;--good:#a5d48a;--hot:#ffb04a;--p0:#ff9a90;--p1:#c9b4f2;--p2:#8fcfc0;--p3:#e6c878;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
 [data-world=beatnik]{--ground:#242029;--panel:#3b3543;--deep:#151218;--line:#8b7d6c;--ink:#f5ecdb;--soft:#dccfba;--faded:#b0a491;--gold:#e9b43c;--good:#8fc7a6;--hot:#ff8466;--p0:#f2bd5e;--p1:#86c9d8;--p2:#f0977c;--p3:#bcd38a;--text:Rubik,sans-serif;--head:Rubik,sans-serif;--size:15px;--hs:.9;--bold:500}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;background:var(--ground);-webkit-text-size-adjust:100%}
@@ -32,6 +34,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #wait{position:absolute;inset:0;display:grid;place-items:center;font:400 22px var(--head);color:var(--gold);text-align:center;padding:16px}
 #wait small{display:block;font:400 15px/1.4 var(--text);color:var(--ink);margin-top:10px}
 #bar{display:flex;gap:10px;align-items:center;padding:8px 10px}
+#sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;font-size:1.25em;padding:12px 22px;min-height:52px;white-space:nowrap;background:var(--gold);color:var(--deep);border:0;border-radius:8px;box-shadow:0 0 0 4px color-mix(in srgb,var(--deep) 80%,transparent),0 6px 18px #0009;animation:beckon 1.6s ease-in-out infinite}#sound[hidden]{display:none}@keyframes beckon{50%{transform:translate(-50%,-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#sound{animation:none}}
 #play{min-width:76px;min-height:46px;font-size:1.1em}
 #now{flex:1;min-width:0}#now p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #where{color:var(--gold);font-weight:var(--bold)}#news{color:var(--soft)}
@@ -49,7 +52,7 @@ nav button{border:0;border-radius:0;background:none;min-height:50px}
 .keys{position:relative;display:flex;height:92px;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .keys .w{flex:1;background:var(--ink);margin-right:1px;border-radius:0 0 3px 3px;color:var(--ground);font-weight:var(--bold);font-size:13px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
 .keys .b{position:absolute;top:0;height:58%;background:#17143c;border:1.5px solid #000;border-top:0;border-radius:0 0 3px 3px}
-[data-world=goldberg] .keys .b{background:#2b170f}[data-world=oblique] .keys .b{background:#0d2026}[data-world=ravi] .keys .b{background:#230e2f}[data-world=otto] .keys .b{background:#240a0f}[data-world=slainte] .keys .b{background:#0a241b}[data-world=dream] .keys .b{background:#180726}[data-world=beatnik] .keys .b{background:#151218}[data-world=vega] .keys .b{background:#0c1f27}
+[data-world=goldberg] .keys .b{background:#2b170f}[data-world=oblique] .keys .b{background:#0d2026}[data-world=ravi] .keys .b{background:#230e2f}[data-world=otto] .keys .b{background:#240a0f}[data-world=slainte] .keys .b{background:#0a241b}[data-world=dream] .keys .b{background:#180726}[data-world=beatnik] .keys .b{background:#151218}[data-world=vega] .keys .b{background:#0c1f27}[data-world=mud] .keys .b{background:#1c110c}[data-world=metal] .keys .b{background:#0e0c10}
 .keys .down{background:var(--gold)!important}
 input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:40px;min-width:0;width:100%;margin:0;touch-action:pan-y;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:6px;background:linear-gradient(90deg,var(--gold) var(--v,50%),var(--deep) var(--v,50%))}
@@ -101,8 +104,8 @@ main{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:8px;align-i
 #setup{grid-area:3/19/auto/-1}#setup .set{margin:0;gap:6px}#setup .set .f{flex-direction:row;align-items:center;gap:8px}#setup .set .lab{white-space:nowrap}#setup .set .two{flex:1}#setup .foot{margin-top:6px}#setup .foot button{min-height:26px}
 #toast{bottom:24px}}
 @media (min-width:600px) and (max-width:1079px) and (orientation:portrait){.sliders{grid-template-columns:repeat(3,1fr)}#people{columns:2}.card,.diarybox{break-inside:avoid}}
-@media (max-width:430px){header{padding:6px 8px;gap:6px}.seg button{padding:4px 5px;font-size:14px}[data-world=goldberg] .seg button{font-size:15.5px}.title{font-size:calc(16.5px*var(--hs))}[data-world=oblique] .title,[data-world=ravi] .title,[data-world=otto] .title,[data-world=slainte] .title,[data-world=dream] .title,[data-world=beatnik] .title,[data-world=vega] .title{font-size:16px}#help{width:40px}}
-/* nine houses need two rows of their own on a phone held upright */
-@media (max-width:640px){header{flex-wrap:wrap}.seg{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.seg button,.seg button:first-child,.seg button:last-child,.seg button+button{min-height:36px;border:1px solid var(--line);border-radius:4px}.seg button:nth-child(n+5){grid-column:auto}}
-@media (max-width:359px){.seg button{padding:4px 5px}.title{font-size:16px}}
+@media (max-width:430px){header{padding:6px 8px;gap:6px}.seg button{padding:4px 5px;font-size:14px}[data-world=goldberg] .seg button{font-size:15.5px}.title{font-size:calc(16.5px*var(--hs))}[data-world=oblique] .title,[data-world=ravi] .title,[data-world=otto] .title,[data-world=slainte] .title,[data-world=dream] .title,[data-world=beatnik] .title,[data-world=vega] .title,[data-world=mud] .title,[data-world=metal] .title{font-size:16px}#help{width:40px}}
+/* eleven houses need two rows of their own on a phone held upright */
+@media (max-width:640px){header{flex-wrap:wrap}.seg{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.seg button,[data-world=goldberg] .seg button{padding:4px 0;font-size:clamp(11px,3.4vw,14px);white-space:nowrap}.seg button,.seg button:first-child,.seg button:last-child,.seg button+button{min-height:36px;border:1px solid var(--line);border-radius:4px}.seg button:nth-child(n+5){grid-column:auto}}
+@media (max-width:359px){.title{font-size:16px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}

@@ -5,6 +5,7 @@
 // All the notes are whole-number ratios above one low hum, so they lock together and beat against each other instead of making tunes. A Field is which of them
 // are in use. When the field moves, nobody jumps: each of them finds the new notes the next time they breathe, change bow or run out of tape.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/guests.h"
 
 namespace dream
@@ -20,19 +21,24 @@ inline constexpr Field kField[kFields] = { { "The hum", 4, { 0, 7.01955f, 12, 19
     { "Telegraph wires", 5, { 0, 4.98045f, 6.03000f, 7.01955f, 12 } /* 12:16:17:18:24 */ }, { "Slow sunrise", 5, { 0, 4.70781f, 7.01955f, 9.05865f, 14.0391f } /* 1 21:16 3:2 27:16 9:4 */ }, { "Under the hill", 5, { 0, 4.98045f, 7.01955f, 11.72736f, 16.98045f } /* 1 4:3 3:2 63:32 8:3 */ } };
 enum PianoWay { wSparse, wCloud, wPrepared, wWays };
 inline constexpr const char* const kWay[wWays] = { "a few notes", "clouds", "prepared" };
-enum Lines { lNibble = 92, lOutCold, lHenUp, lHark = 95, lAgree, lIn = 100, lOut, lSmoke = 110, lBong, lBongos, lHungry, lPizza, lBurnt, lEaten, lAsleep, lAwake, lSway, lField = 120, lWay, lEgg = 130, lHen, lScared, lNest };
+enum Lines { lNibble = 92, lOutCold, lHenUp, lHark = 95, lAgree, lIn = 100, lOut, lSmoke = 110, lBong, lBongos, lHungry, lPizza, lBurnt, lEaten, lAsleep, lAwake, lSway, lField = 120, lWay, lEgg = 130, lHen, lScared, lNest, lHatch, lTooMany, lShooing, lAllOut };
 
 /** A chicken. It goes where it likes until somebody gets too near. */
-struct Hen : Body { float tx = 100; int until = 0, scared = 0 /* until this step */, colour = 0; bool peck = false; int nibble = 0 /* at the plants on the kitchen table, until this step */, asleep = 0 /* until this step */; };
-inline constexpr int kHens = 8, kEggs = 5;
-struct Egg { float x = 0; int f = 0, until = 0; };
+struct Hen : Body { float tx = 100; int until = 0, scared = 0 /* until this step */, colour = 0; bool peck = false; int nibble = 0 /* at the plants on the kitchen table, until this step */, asleep = 0 /* until this step */, grown = 0 /* a chick until this step */, mum = 0; bool leaving = false; };
+inline constexpr int kHens = 30, kCrowd = 25 /* any more than this and somebody will have had enough */;
+/** In the hay, in with Moss. One of them lays, somebody sits, and in the end there are more chickens. */
+struct Nest { int hen = -1, eggs = 0, want = 0, next = 90 /* the step the next thing happens */, hatched = 0; bool sitting = false; };
+inline constexpr float kNestX = 249;
+/** Seeing them out. who: one of the four, or 10 + a visitor. */
+struct Shoo { int who = -1, leg = -1, since = 0, times = 0; bool on = false; };
 struct Pizza { int state = 0 /* 1 in the oven, 2 ready, 3 burnt */, at = 0, slices = 0, made = 0; };
 
 class House : public Company<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 1u << pPiano | 1u << pViola;      // the recordings it plays
     static constexpr int kNames = 12; static float seat (int i) { constexpr float x[kGuests] = { 262, 288, 314, 340, 275, 327, 301, 250 }; return x[i % kGuests]; }
-    int field = 0, wasField = 0, fieldUntil = 0, way = wSparse, wayUntil = 0, claim = 0, soloist = -1, soloUntil = 0, keyRule = -1, motif[7] = {}, motifN = 5, cloudAt = 0, bongos = -1 /* which visitor */, scares = 0; Hen hen[kHens]; int hens = 5; Egg egg[kEggs]; Pizza pizza; int harkAt = 0, plantsAt = 120; int pianist = -1 /* a hen */, pianoUntil = 0; float swell = 0;
+    int field = 0, wasField = 0, fieldUntil = 0, way = wSparse, wayUntil = 0, claim = 0, soloist = -1, soloUntil = 0, keyRule = -1, motif[7] = {}, motifN = 5, cloudAt = 0, bongos = -1 /* which visitor */, scares = 0; Hen hen[kHens]; int hens = 5, flock = 5 /* how many there should be */; Nest nest; Shoo shoo; Pizza pizza; int harkAt = 0, plantsAt = 120; int pianist = -1 /* a hen */, pianoUntil = 0; float swell = 0;
 
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i != River; } static bool solos (int) { return true; }
     const Field& now() const { return kField[field]; } float baseNote() const { return 36.0f + (float) (tonic > 6 ? tonic - 12 : tonic); } float push() const { return 1; } float haze() const { float h = 0; for (auto& g : guest) if (g.here() && g.at == rLounge) h += g.merry * 0.22f; return std::min (1.0f, h); }
@@ -42,7 +48,7 @@ public:
     int harking() const { int c = 0; for (auto& g : guest) c += g.here() && g.act == gHark; return c; }
     void begin (const Rules& k)
     {
-        door.seed (paws.next()); tonic = std::clamp (k.key, 0, 11); keyRule = k.key; field = k.piece > 0 ? k.piece - 1 : rng.i (0, kFields - 1); fieldUntil = 8 + (int) (k.patience * 0.3f) + rng.i (0, 6); newWay (k); for (int i = 0; i < kHens; ++i) { auto& h = hen[i]; const int room = i % 2 ? rKitchen : rLounge; h.f = kRoom[room].floor; h.x = h.tx = (room == rKitchen ? 50.0f : 250.0f) + 17.0f * (float) i; h.at = room; h.act = aPlay; h.colour = i % 3; }
+        door.seed (paws.next()); tonic = std::clamp (k.key, 0, 11); keyRule = k.key; field = k.piece > 0 ? k.piece - 1 : rng.i (0, kFields - 1); fieldUntil = 8 + (int) (k.patience * 0.3f) + rng.i (0, 6); newWay (k); for (int i = 0; i < kHens; ++i) { auto& h = hen[i]; const int room = i % 2 ? rKitchen : rLounge; h.f = kRoom[room].floor; h.x = h.tx = (room == rKitchen ? 50.0f : 250.0f) + 17.0f * (float) (i % 8); h.at = room; h.act = aPlay; h.colour = i % 3; }
         for (auto& r : p) r.nextAt = n + 3 * r.id; note (lField, field, 0);
     }
     void newWay (const Rules& k) { auto& g = rng; way = k.beat > 0 ? k.beat - 1 : g.one ({ wSparse, wSparse, wCloud, wCloud, wPrepared }); wayUntil = bar() + g.i (8, 14 + (int) (k.patience * 0.12f)); cloudAt = n; motifN = g.one ({ 5, 7, 5 }); for (int& m : motif) m = g.i (-1, now().n * 2 - 1); if (bar() > 0) note (lWay, way, 0); }
@@ -107,29 +113,63 @@ public:
     void guestArrives (Guest& g, int) { g.fresh = false; if (g.act == gHark) { greet (g, hHark, 30); g.dir = g.x > 122 ? -1 : 1; if (harking() > 1 && bar() >= harkAt) { note (lAgree, 0, 0); harkAt = bar() + 12; } else note (lHark, g.name, 0); } else if (g.act == gListen) { greet (g, hListen); g.dir = kRoom[g.at].side ? 1 : -1; } else if (g.act == gDrum) { greet (g, hDrum); note (lBongos, g.name, 0); g.dir = -1; } else if (g.at == rKitchen) g.dir = -1; else g.dir = g.seat % 2 ? -1 : 1; }
 
     // ---------------------------------------------------------------- the chickens
-    void petHides() { for (auto& h : hen) if (h.f >= 1) scare (h, paws.chance (0.5f) ? 1 : -1); } void petArrives (const Rules&, Events&) {}
+    void petHides() { for (int i = 0; i < hens; ++i) if (auto& h = hen[i]; h.f >= 1) scare (h, paws.chance (0.5f) ? 1 : -1); } void petArrives (const Rules&, Events&) {}
     static constexpr float kPlants = 131;     // the middle of the table they stand on
-    void scare (Hen& h, int away) { if ((h.act == aWalk && h.cl > 0) || h.asleep) return; h.nibble = 0; h.nw = 0; h.act = aPlay; h.scared = n + 9; h.dir = away; h.tx = std::clamp (h.x + (float) (away * paws.i (44, 84)), 28.0f, 382.0f); if (std::abs (h.tx - h.x) < 24) { h.dir = -away; h.tx = std::clamp (h.x - (float) (away * 70), 28.0f, 382.0f); } }
+    void scare (Hen& h, int away) { if ((h.act == aWalk && h.cl > 0) || h.asleep || h.leaving) return; h.nibble = 0; h.nw = 0; h.act = aPlay; h.scared = n + 9; h.dir = away; h.tx = std::clamp (h.x + (float) (away * paws.i (44, 84)), 28.0f, 382.0f); if (std::abs (h.tx - h.x) < 24) { h.dir = -away; h.tx = std::clamp (h.x - (float) (away * 70), 28.0f, 382.0f); } }
     void prod (const Rules&, Events& out) { for (int i = 0; i < hens; ++i) scare (hen[i], paws.chance (0.5f) ? 1 : -1); noise (out, xCluck, 0.9f, 1, 70); note (lScared, 0, 0); }
     static int roomOf (const Hen& h) { return Pet::roomAt (h.x, (float) kFloorY[h.f] - 1); }
+    bool chick (int i) const { return n < hen[i].grown; } bool onNest (int i) const { return nest.sitting && nest.hen == i; }
+    void lay()
+    {
+        auto& g = paws; auto& q = nest; if (shoo.on || n < q.next) return; if (q.hen >= hens) q.hen = -1;
+        if (q.hen < 0) { if (hens > kCrowd) return; int c[kHens], m = 0; for (int i = 0; i < hens; ++i) { const auto& h = hen[i]; if (! chick (i) && ! h.asleep && ! h.nibble && ! h.leaving && pianist != i && n >= h.scared && h.cl <= 0 && h.act != aWalk) c[m++] = i; } if (! m) return; q.hen = c[g.i (0, m - 1)]; q.sitting = false; if (! q.eggs) q.want = g.i (2, 4); auto& h = hen[q.hen]; h.peck = false; go (h, r3, kNestX, aPlay); q.next = n + 1; return; }
+        auto& h = hen[q.hen]; if (h.act == aWalk) { q.next = n + 1; return; } if (std::abs (h.x - kNestX) > 3 || h.f != 0) { q.hen = -1; q.next = n + 20; return; } h.tx = h.x = kNestX; h.dir = 1; if (! q.sitting) { q.sitting = true; q.next = n + g.i (16, 28); note (lNest, 0, 0); return; }
+        if (q.eggs < q.want) { ++q.eggs; q.next = n + (q.eggs == q.want ? g.i (100, 170) : g.i (18, 34)); if (q.eggs == 1) note (lEgg, 0, 0); return; }
+        // out they come
+        const int mum = q.hen; for (int i = 0; i < q.eggs && hens < kHens; ++i) { auto& c = hen[hens++]; c = Hen(); c.x = c.tx = kNestX - 8 + 6.0f * (float) i; c.f = 0; c.at = r3; c.act = aPlay; c.colour = g.chance (0.6f) ? hen[mum].colour : g.i (0, 2); c.mum = mum; c.grown = n + g.i (190, 300); c.until = n + g.i (4, 20); ++q.hatched; } note (lHatch, q.eggs, 0); q.eggs = 0; q.sitting = false; q.hen = -1; q.next = n + g.i (40, 110); h.until = n + 30;
+    }
+    /** One floor after another, from the top, and out through the front door. */
+    void sendOut (Hen& h) { if (h.leaving) return; h.leaving = true; h.nibble = h.asleep = 0; h.peck = false; go (h, rKitchen, kDoor, gOut); }
+    static constexpr int kLegs = 6; void nextLeg() { static constexpr int room[kLegs] = { r1, r0, r2, rLounge, r3, rKitchen }; static constexpr float x[kLegs] = { 338, 66, 66, 344, 340, 60 }; ++shoo.leg; if (shoo.leg >= kLegs) { for (int i = flock; i < hens; ++i) sendOut (hen[i]); return; } const int w = shoo.who; if (w >= 10) { auto& g = guest[w - 10]; send (g, room[shoo.leg], x[shoo.leg], gShoo); g.until = bar() + 60; } else errand (p[w], room[shoo.leg], x[shoo.leg], aKitchen); }
+    void shooBar (Events& out)
+    {
+        auto& s = shoo; const int b = bar(); if (! s.on) { if (hens <= kCrowd) return; s = { -1, -1, b, s.times + 1, true }; if (nest.hen >= 0) nest.hen = -1; nest.sitting = false; note (lTooMany, hens, 0); }
+        if (s.who >= 10) { const auto& g = guest[s.who - 10]; if (! g.here() || (g.act != gShoo && ! (g.act == aWalk && g.then == gShoo))) s.who = -1; } else if (s.who >= 0) { const auto& r = p[s.who]; if (r.act != aKitchen && ! (r.act == aWalk && r.errand)) s.who = -1; }
+        if (s.who < 0)
+        {
+            int c[kGuests], m = 0; for (int i = 0; i < kGuests; ++i) if (guest[i].here() && guest[i].act != aWalk && guest[i].act != gCook && (guest[i].act != gSleep || b > s.since + 3)) c[m++] = i; if (m) { s.who = 10 + c[door.i (0, m - 1)]; if (bongos == s.who - 10) bongos = -1; } else for (auto& r : p) if (r.act == aLounge || r.act == aKitchen || (b > s.since + 1 && able (r.id) && canGo (r.id))) { s.who = r.id; r.clear(); break; }
+            if (s.who < 0) return; if (s.leg >= 0) --s.leg; note (lShooing, s.who, 0); nextLeg();
+        }
+        if (s.who < 10) p[s.who].until = b + 3; if (b % 2 == 0) { if (s.who >= 10) greet (guest[s.who - 10], hShoo, 22); else mutter (p[s.who], 2, door.i (0, 9999)); noise (out, xCluck, 0.7f, 1, 72); }
+    }
+    void shooStep()
+    {
+        auto& s = shoo; if (! s.on) return; if (hens <= flock) { note (lAllOut, 0, 0); if (s.who >= 10) { auto& g = guest[s.who - 10]; if (g.here() && (g.act == gShoo || g.act == aWalk)) { g.nw = std::min (g.nw, g.cl > 0 ? g.nw : 0); if (g.act == gShoo) g.act = gStand; else send (g, rLounge, seat (s.who - 10), gStand); g.until = bar() + 1; } } else if (s.who >= 0) p[s.who].until = bar() + 2; s.on = false; s.who = -1; s.leg = -1; nest.next = n + 160; return; }
+        if (s.who < 0) return; const bool guest_ = s.who >= 10; const Body& q = guest_ ? (const Body&) guest[s.who - 10] : (const Body&) p[s.who]; for (int i = flock; i < hens; ++i) { auto& h = hen[i]; if (! h.leaving && h.cl <= 0 && h.f == q.f && q.cl <= 0 && std::abs (h.x - q.x) < 60) sendOut (h); } if (q.act != aWalk && s.leg < kLegs) nextLeg();
+    }
     void chickens (Events& out)
     {
-        auto& g = paws; for (int i = 0; i < hens; ++i)
+        for (int i = flock; i < hens; ++i) if (hen[i].leaving && hen[i].act == gOut) { if (pianist == i) pianist = -1; if (nest.hen == i) nest.hen = -1; hen[i] = hen[--hens]; if (pianist == hens) pianist = i; if (nest.hen == hens) nest.hen = i; for (int k = 0; k < hens; ++k) if (hen[k].mum >= hens) hen[k].mum = 0; --i; }
+        lay(); shooStep(); const float few = 5.0f / (float) std::max (5, hens); auto& g = paws; for (int i = 0; i < hens; ++i)
         {
-            auto& h = hen[i];
+            auto& h = hen[i]; if (h.leaving) { if (h.act != gOut) walk (h, 8.5f); continue; } if (nest.hen == i && (nest.sitting || h.act == aWalk)) { if (h.act == aWalk && walk (h, 3.2f)) h.act = aPlay; if (nest.sitting && n < h.scared) { nest.sitting = false; nest.hen = -1; nest.next = n + 40; } continue; }
+            if (chick (i))
+            {   // never far from its mother
+                if (h.act == aWalk) { if (walk (h, 3.0f)) { h.act = aPlay; h.tx = h.x; } continue; } const auto& m = hen[h.mum]; if (n >= h.until) { h.until = n + g.i (5, 22); h.peck = g.chance (0.5f); if (m.f == h.f || m.act == aWalk) h.tx = std::clamp (m.x + (float) g.i (-20, 20), 28.0f, 382.0f); else go (h, roomOf (m), std::clamp (m.x + (float) g.i (-14, 14), 28.0f, 382.0f), aPlay); } if (h.act == aWalk) continue; const float d = h.tx - h.x; if (std::abs (d) > 1) { h.dir = d > 0 ? 1 : -1; h.x += std::clamp (d, -2.0f, 2.0f); h.peck = false; } continue;
+            }
             if (h.asleep) { if (n % 26 == i * 3) noise (out, xSnore, 0.14f, 1); if (n >= h.asleep) { h.asleep = 0; h.until = n + 20; note (lHenUp, 0, 0); noise (out, xCluck, 0.3f, 1, 60); } continue; }
             if (h.nibble) { if (n % 7 == i % 7 && g.chance (0.4f)) noise (out, xCluck, 0.16f, 1, 72); if (n >= h.nibble) { h.nibble = 0; h.asleep = n + g.i (150, 330); h.x = h.tx = kPlants + (g.chance (0.5f) ? 30.0f : -34.0f); h.peck = false; note (lOutCold, 0, 0); } continue; }
             if (h.act == aWalk) { if (walk (h, 3.2f)) { h.act = aPlay; h.tx = h.x; } continue; }
             // who's too close?
-            if (n >= h.scared) { float near_ = 99; int side = 1; auto look = [&] (const Body& q, bool here) { if (! here || q.f != h.f || q.cl > 0) return; const float d = q.x - h.x, r = std::abs (d) * (q.act == aWalk ? 1.0f : 1.6f); if (r < near_) { near_ = r; side = d > 0 ? -1 : 1; } }; for (auto& r : p) look (r, true); for (auto& q : guest) look (q, q.here() && q.act != gSleep && q.act != gStand && q.act != gSmoke && q.act != gBong); if (near_ < 17) { scare (h, side); ++scares; noise (out, xCluck, 0.55f, 1, (float) g.i (62, 74)); if (g.chance (0.06f)) note (lScared, 0, 0); continue; } }
-            const float d = h.tx - h.x, sp = n < h.scared ? 9.0f : 1.7f; if (std::abs (d) > 1) { h.dir = d > 0 ? 1 : -1; h.x += std::clamp (d, -sp, sp); h.peck = false; continue; } if (n < h.until) continue; h.until = n + g.i (6, 40); h.peck = g.chance (0.6f); if (roomOf (h) == rKitchen && n > plantsAt && g.chance (0.16f)) { h.nibble = n + g.i (36, 64); h.x = h.tx = kPlants + (g.chance (0.5f) ? 9.0f : -9.0f); h.dir = h.x > kPlants ? 1 : -1; plantsAt = n + 220; note (lNibble, 0, 0); continue; } if (g.chance (0.45f)) h.tx = std::clamp (h.x + (float) g.i (-46, 46), 28.0f, 382.0f);
+            if (n >= h.scared) { float near_ = 99; int side = 1; auto look = [&] (const Body& q, bool here) { if (! here || q.f != h.f || q.cl > 0) return; const float d = q.x - h.x, r = std::abs (d) * (q.act == aWalk ? 1.0f : 1.6f); if (r < near_) { near_ = r; side = d > 0 ? -1 : 1; } }; for (auto& r : p) look (r, true); for (auto& q : guest) look (q, q.here() && q.act != gSleep && q.act != gStand && q.act != gSmoke && q.act != gBong); if (near_ < 17) { scare (h, side); ++scares; if (g.chance (few)) noise (out, xCluck, 0.55f, 1, (float) g.i (62, 74)); if (g.chance (0.06f * few)) note (lScared, 0, 0); continue; } }
+            const float d = h.tx - h.x, sp = n < h.scared ? 9.0f : 1.7f; if (std::abs (d) > 1) { h.dir = d > 0 ? 1 : -1; h.x += std::clamp (d, -sp, sp); h.peck = false; continue; } if (n < h.until) continue; h.until = n + g.i (6, 40); h.peck = g.chance (0.6f); if (roomOf (h) == rKitchen && n > plantsAt && ! shoo.on && g.chance (0.16f)) { h.nibble = n + g.i (36, 64); h.x = h.tx = kPlants + (g.chance (0.5f) ? 9.0f : -9.0f); h.dir = h.x > kPlants ? 1 : -1; plantsAt = n + 220; note (lNibble, 0, 0); continue; } if (g.chance (0.45f)) h.tx = std::clamp (h.x + (float) g.i (-46, 46), 28.0f, 382.0f);
             else if (g.chance (0.10f)) { const int room = g.one ({ r0, r1, r2, rLounge, rKitchen, r3 }); if (kRoom[room].floor != h.f) go (h, room, (float) (kRoom[room].side ? g.i (240, 370) : g.i (34, 170)), aPlay); }
-            else if (g.chance (0.02f)) { for (auto& q : egg) if (n / 16 >= q.until) { q = { h.x, h.f, bar() + 24 }; note (lEgg, 0, 0); break; } } else if (g.chance (0.05f)) noise (out, xCluck, 0.22f, 1, (float) g.i (60, 72));
+            else if (g.chance (0.05f * few)) noise (out, xCluck, 0.22f, 1, (float) g.i (60, 72));
             if (pianist < 0 && ! h.nibble && roomOf (h) == r1 && g.chance (0.10f)) { pianist = i; pianoUntil = n + g.i (30, 70); h.x = h.tx = 324; h.until = pianoUntil; note (lHen, 0, 0); if (able (River)) yap (p[River], 0); }
         }
         if (pianist >= 0) { auto& h = hen[pianist]; if (n >= pianoUntil || n < h.scared) pianist = -1; else if (n % 3 == 0 && g.chance (0.5f)) { h.x = h.tx = 316.0f + (float) (n / 3 % 6) * 3; Event e; e.step = n; e.who = River; e.ins = g.chance (0.5f) ? iPiano : iPrepared; e.len = 5; e.vel = (uint8_t) g.i (36, 70); e.pitch (baseNote() + 24 + kField[field].s[g.i (0, now().n - 1)] + 12.0f * (float) g.i (0, 1)); out.add (e); } }
     }
-    void petLife (const Rules& k, Events& out) { hens = k.pet == 0 ? 3 : k.pet == 1 ? 5 : 8; if (pianist >= hens) pianist = -1; guestBar (k); for (auto& g : guest) if (g.here()) { g.merry = std::max (0.0f, g.merry - (g.act == gSleep ? 0.0f : 0.007f)); if (g.merry > 0.3f && g.at == rLounge) g.hungry += 0.012f * g.merry; } if (bongos >= 0 && (! guest[bongos].here() || (guest[bongos].act != gDrum && guest[bongos].act != aWalk))) bongos = -1; if (pizza.state == 3 && bar() >= pizza.at) pizza.state = 0; if (pizza.state == 1 && bar() > pizza.at + 3) { pizza.state = 0; } if (pizza.state == 2 && bar() > pizza.at + 24) pizza.state = 0; for (auto& r : p) if (r.act == aKitchen && bar() > r.since && door.chance (0.16f)) yap (r, 1); (void) out; }
+    void petLife (const Rules& k, Events& out) { if (const int m = k.pet == 0 ? 3 : k.pet == 1 ? 5 : 8; m != flock || bar() == 0) { hens = flock = m; for (int i = 0; i < m; ++i) hen[i].leaving = false; nest.hen = -1; nest.sitting = false; if (shoo.on) shoo = Shoo(); } if (pianist >= hens) pianist = -1; guestBar (k); shooBar (out); if (hens > flock + 1 && ! shoo.on) for (auto& g : guest) if (g.here() && g.act != aWalk && g.act != gSleep && door.chance (0.02f)) { greet (g, hChicks); break; } for (auto& g : guest) if (g.here()) { g.merry = std::max (0.0f, g.merry - (g.act == gSleep ? 0.0f : 0.007f)); if (g.merry > 0.3f && g.at == rLounge) g.hungry += 0.012f * g.merry; } if (bongos >= 0 && (! guest[bongos].here() || (guest[bongos].act != gDrum && guest[bongos].act != aWalk))) bongos = -1; if (pizza.state == 3 && bar() >= pizza.at) pizza.state = 0; if (pizza.state == 1 && bar() > pizza.at + 3) { pizza.state = 0; } if (pizza.state == 2 && bar() > pizza.at + 24) pizza.state = 0; for (auto& r : p) if (r.act == aKitchen && bar() > r.since && door.chance (0.16f)) yap (r, 1); (void) out; }
     void petMusic (const Rules& k, Events& out)
     {
         guestStep(); chickens (out); for (auto& q : guest) if (q.here()) { if (q.act == gBong && (n + q.seat * 5) % 24 == 0) noise (out, xBubble, 0.6f, 1); if (q.act == gHark && (n + q.seat * 9) % 30 == 11 && q.seat % 3 != 2) { Event e; e.step = n; e.who = 3; e.fx = true; e.ins = xHum; e.vel = 62; e.len = 1; e.pitch (69 + 12 * std::log2 (100.0f / 440) + (q.seat % 3 ? 12.0f : 7.01955f)); out.add (e); } if (q.act == gSleep && (n + q.seat * 7) % 22 == 0) noise (out, xSnore, 0.35f, 1); if (q.at == rLounge && q.act == gSmoke && door.chance (0.004f)) noise (out, xLaugh, 0.35f, 1, (float) door.i (48, 60)); }

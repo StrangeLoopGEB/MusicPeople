@@ -1,13 +1,13 @@
 // The band's own thread. It runs the house and the sound a little ahead, and sends both on: sound to the audio thread, the house to the page.
 'use strict';
 const CHUNK = 1024; let mods, ogg, rate = 48000, port = null, W = {}, cur = null, playing = false, active = false;
-let sent = 0, eaten = 0, lead = 0.18, dry = 0, tail = 0, quality = 1, old = null, oldLeft = 0, load = 0, slowFor = 0, told = false;
+let sent = 0, eaten = 0, lead = 0.18, dry = 0, tail = 0, quality = 1, old = null, oldLeft = 0, load = 0, slowFor = 0, told = false, mute = 0, was = [0, 0];
 const OLD = 24000;
-let X = null, ready = null, freely = 0; const ORDER = ['dance', 'goldberg', 'oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega'];
+let X = null, ready = null, freely = 0; const ORDER = ['dance', 'goldberg', 'oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega', 'mud', 'metal'];
 /** Every house lives in one module. `on` points it at one of them. */
 async function start() {
   if (X) return X; if (ready) return ready; const none = () => 0;
-  return ready = WebAssembly.instantiate(mods, { wasi_snapshot_preview1: { fd_close: none, fd_seek: none, fd_write: none } }).then(i => { const x = i.exports; x.__wasm_call_ctors(); const put = b => { const p = x.mp_alloc(b.byteLength); new Uint8Array(x.memory.buffer, p, b.byteLength).set(new Uint8Array(b)); return [p, b.byteLength]; }; x.mp_bank(...put(ogg[0]), ...put(ogg[1]), ...put(ogg[2])); x.mp_quality(quality); x.mp_rate(rate); x.mp_free(freely); return X = x; });
+  return ready = WebAssembly.instantiate(mods, { wasi_snapshot_preview1: { fd_close: none, fd_seek: none, fd_write: none } }).then(i => { const x = i.exports; x.__wasm_call_ctors(); const put = b => { const p = x.mp_alloc(b.byteLength); new Uint8Array(x.memory.buffer, p, b.byteLength).set(new Uint8Array(b)); return [p, b.byteLength]; }; x.mp_bank(...put(ogg[0]), ...put(ogg[1]), ...put(ogg[2]), ...put(ogg[3])); for (let k = 4; k < ogg.length; ++k) x.mp_pack(k - 4, ...put(ogg[k])); x.mp_quality(quality); x.mp_rate(rate); x.mp_free(freely); return X = x; });
 }
 async function world(name) {
   if (W[name]) return W[name]; const x = await start(), i = ORDER.indexOf(name);
@@ -27,7 +27,7 @@ function chunk() {
   const t = performance.now(), w = cur; w.x.mp_render(CHUNK, playing ? 1 : 0, 0);
   const l = w.f32(w.x.mp_out(0, 0), CHUNK).slice(), r = w.f32(w.x.mp_out(0, 1), CHUNK).slice();
   if (old) { const o = old.x; o.mp_render(CHUNK, 0, 0); const a = old.f32(o.mp_out(0, 0), CHUNK), b = old.f32(o.mp_out(0, 1), CHUNK); for (let i = 0; i < CHUNK; ++i) { const g = Math.max(0, oldLeft - i) / OLD; l[i] += g * a[i]; r[i] += g * b[i]; } if ((oldLeft -= CHUNK) <= 0) old = null; }
-  look(w, sent); port.postMessage({ l, r }, [l.buffer, r.buffer]); sent += CHUNK;
+  look(w, sent); if (!mute) port.postMessage({ l, r }, [l.buffer, r.buffer]); sent += CHUNK;
   load += ((performance.now() - t) / 1000 * rate / CHUNK - load) * 0.03;
   if (!playing && (tail -= CHUNK) <= 0 && !old) { active = false; postMessage({ t: 'idle', frame: sent }); }
 }
@@ -39,7 +39,9 @@ function heard(m) {
 }
 const ops = {
   async boot(m) { mods = m.mods; ogg = m.ogg; quality = m.quality; },
-  port(m) { port = m.port; rate = m.rate; port.onmessage = e => heard(e.data); sent = eaten = dry = 0; if (X) X.mp_rate(rate); },
+  /** Playing to nobody, by the clock on the wall, until the page is allowed to make a sound. */
+  mime(m) { if (!mute) was = [sent, eaten]; clearInterval(mute); if (!m.on) return; playing = active = true; tail = rate * 14; sent = eaten = 0; const t = performance.now(); mute = setInterval(() => { eaten = (performance.now() - t) / 1000 * rate; fill(); }, 40); fill(); },
+  port(m) { clearInterval(mute); mute = 0; port = m.port; rate = m.rate; port.onmessage = e => heard(e.data); sent = eaten = dry = 0; if (X) X.mp_rate(rate); },
   async world(m) {
     const w = await world(m.w);
     if (!w.ready) { w.params(m.params); let ok = 0; if (m.saved) ok = w.load(m.saved); if (!ok) w.x.mp_seed(m.seed); w.ready = true; }
@@ -49,7 +51,7 @@ const ops = {
   set(m) { const w = W[m.w]; if (!w) return; const at = w.x.mp_params(); w.f32(at, 48)[m.i] = m.v; still(w); },
   free(m) { freely = m.on; if (X) X.mp_free(freely); },
   params(m) { const w = W[m.w]; if (!w) return; w.params(m.p); if (m.rebuild) w.x.mp_rebuild(); still(w); },
-  play(m) { playing = m.on; if (playing) { tail = rate * 14; active = true; fill(); } else tail = rate * (cur && cur.name === 'oblique' ? 14 : cur.name === 'ravi' || cur.name === 'dream' ? 10 : 6); },
+  play(m) { if (mute) { clearInterval(mute); mute = 0; [sent, eaten] = was; } playing = m.on; if (playing) { tail = rate * 14; active = true; fill(); } else tail = rate * (cur && cur.name === 'oblique' ? 14 : cur.name === 'ravi' || cur.name === 'dream' ? 10 : 6); },
   ask(m) { if (playing) { cur.x.mp_ask(m.kind, m.who, m.note, m.vel); setTimeout(() => state(cur), 700); } },
   seed(m) { cur.x.mp_seed(m.v); still(cur); state(cur); }, next() { cur.x.mp_next_night(); still(cur); state(cur); }, wipe() { cur.x.mp_wipe(); still(cur); state(cur); }, forget() { cur.x.mp_forget(); still(cur); state(cur); },
   jump(m) { cur.x.mp_jump(m.bar - 1); cur.serial = -1; if (!active) look(cur, -1); },
@@ -58,7 +60,7 @@ const ops = {
   /** The night again from its seed, as fast as it will go. Runs in a worker of its own. */
   async save(m) {
     rate = m.rate; const w = await world(m.w), x = w.x; w.params(m.params); w.load(m.saved); x.mp_split(m.each ? 1 : 0); x.mp_jump(m.from - 1);
-    const end = (m.from - 1 + m.bars) * 16, info = () => new Float64Array(x.memory.buffer, x.mp_info(), 16).slice() /* the memory can grow, and a view of it goes dead when it does */, parts = m.each ? w.parts : 1, stereo = Array.from({ length: parts }, (_, i) => i === 0 || ['oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega'].includes(m.w) || (m.w === 'dance' && i === 3)), bits = stereo.map(() => []); let last = -1, left = Math.round((m.w === 'oblique' ? 12 : 4) * rate), frames = 0;
+    const end = (m.from - 1 + m.bars) * 16, info = () => new Float64Array(x.memory.buffer, x.mp_info(), 16).slice() /* the memory can grow, and a view of it goes dead when it does */, parts = m.each ? w.parts : 1, stereo = Array.from({ length: parts }, (_, i) => i === 0 || ['oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega', 'mud', 'metal'].includes(m.w) || (m.w === 'dance' && i === 3)), bits = stereo.map(() => []); let last = -1, left = Math.round((m.w === 'oblique' ? 12 : 4) * rate), frames = 0;
     for (;;) {
       const i = info(), per = i[1] / 15 / rate, todo = Math.round((end - i[14]) / per), run = todo > 0; if (!run && left <= 0) break; const n = run ? Math.min(512, todo) : Math.min(512, left); if (!run) left -= n;
       x.mp_render(n, run ? 1 : 0, m.each ? 1 : 0); frames += n;

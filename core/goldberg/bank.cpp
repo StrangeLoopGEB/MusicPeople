@@ -7,14 +7,14 @@ extern "C" int stb_vorbis_decode_memory (const unsigned char* mem, int len, int*
 
 namespace goldberg
 {
-std::shared_ptr<const Bank> Bank::open (const void* v, int vn, const void* b, int bn, const void* k, int kn)
+std::shared_ptr<const Bank> Bank::open (const void* v, int vn, const void* a_, int an, const void* c, int cn, const void* k, int kn)
 {
    #ifndef __wasm__   // a page has one thread in here, and no mutexes
     static std::mutex m; const std::lock_guard<std::mutex> g (m);
    #endif
     static std::weak_ptr<const Bank> had; if (auto h = had.lock()) return h;
-    auto out = std::make_shared<Bank>(); const void* src[3] = { v, b, k }; const int size[3] = { vn, bn, kn };
-    for (int i = 0; i < 3; ++i)
+    auto out = std::make_shared<Bank>(); const void* src[4] = { v, a_, c, k }; const int size[4] = { vn, an, cn, kn };
+    for (int i = 0; i < 4; ++i)
     {
         int ch = 0, sr = 0; short* d = nullptr; const int n = stb_vorbis_decode_memory (static_cast<const unsigned char*> (src[i]), size[i], &ch, &sr, &d); if (n <= 0 || ch != 1) { std::free (d); continue; }
         size_t need = 0; for (auto& z : kZone) if (z.bank == i && (size_t) (z.at + z.len) > need) need = (size_t) (z.at + z.len); for (auto& z : kKeyZone) if (z.bank == i && (size_t) (z.at + z.len) > need) need = (size_t) (z.at + z.len);

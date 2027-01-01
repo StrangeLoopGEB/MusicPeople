@@ -1,6 +1,7 @@
 // The player, with each of the houses in turn: the same bar 33 however it's reached, whatever the block size, and after saving.
 #include "picture.h"
 #include "player.h"
+#include "shelf.h"
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -22,7 +23,7 @@ struct Rig
 static bool same (std::vector<Note> a, std::vector<Note> b) { auto s = [] (std::vector<Note>& v) { std::sort (v.begin(), v.end(), [] (auto& x, auto& y) { return x.who != y.who ? x.who < y.who : x.note != y.note ? x.note < y.note : x.at < y.at; }); }; s (a); s (b); if (a.size() != b.size()) { std::printf ("  %d against %d\n", (int) a.size(), (int) b.size()); return false; } for (size_t i = 0; i < a.size(); ++i) if (! (a[i] == b[i])) { std::printf ("  %.4f %d %d %d / %.4f %d %d %d\n", a[i].at, a[i].who, a[i].note, a[i].vel, b[i].at, b[i].who, b[i].note, b[i].vel); return false; } return true; }
 int main()
 {
-    const std::string dir = SAMPLE_DIR; const auto v = file (dir + "/violin.ogg"), b = file (dir + "/bass.ogg"), k = file (dir + "/keys.ogg"); const Recordings rec { v.data(), (int) v.size(), b.data(), (int) b.size(), k.data(), (int) k.size() };
+    const Recordings& rec = shelf();
     auto make = [&] (int i) { return playerOf (i, rec); };
     for (int w = 0; w < kHouses; ++w)
     {

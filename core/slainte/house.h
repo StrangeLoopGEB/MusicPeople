@@ -4,6 +4,7 @@
 // A set is two or three tunes of the same kind, run together. A tune has two parts, each played twice, and goes round two or three times. One of them
 // starts it, the others come in as they place it, and they all play the same tune with their own cuts and rolls.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/guests.h"
 #include "tunes.h"
 
@@ -30,20 +31,25 @@ inline constexpr float kPace[5] = { 4.0f / 3, 1, 2, 1, 4 };
 inline constexpr const char* const kKind[5] = { "jig", "reel", "polka", "hornpipe", "slow air" };
 
 enum DogAct { fSit = 60, fHerd, fHowl, fSausage, fTail, fLick, fDoor, fStick, fPint, fFire, fPaw, fDogs };
-enum Lines { lIn = 100, lOut, lDance, lAsleep, lAwake, lPot = 110, lSee, lFixed, lSmoke, lTune = 120, lSet, lDog = 130 };
+/** One pint at a time, and it can't be hurried. */
+enum PintIs { pNo, pDrawing, pSettling, pTopping, pReady };
+struct Pint { int state = pNo, since = 0, until = 1, taker = -1 /* one of the four, or 10 + a visitor */, drawn = 0, taken = 0; };
+inline constexpr float kPintX = 345, kTakeX = 333, kTapX = 365, kIdleX = 378;
+enum Lines { lPint = 90, lIn = 100, lOut, lDance, lAsleep, lAwake, lPot = 110, lSee, lFixed, lSmoke, lTune = 120, lSet, lDog = 130 };
 
 class House : public Company<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 1u << pSlainte | 1u << pViolin;      // the recordings it plays
     static constexpr int kNames = 12; static float seat (int i) { constexpr float x[kGuests] = { 316, 302, 288, 274, 260, 246, 330, 281 }; return x[i % kGuests]; }
-    int set[3] = {}, tunes = 1, at = 0, pass = 0, passes = 2, half = 0 /* 0 to 3: AABB */, partAt = 0, partLen = 64, starter = Nuala, paused = 0 /* until this bar */, claim = 0, soloist = -1, soloFor = 0, tunesPlayed = 0, ended = -1, shift = 0, keyRule = -1, fixedAt = -1; bool in[4] = {}, piping = false, picking = false /* Colm has the bouzouki */; Pot pot; float potRate = 0.03f; Body dog; int dogUntil = 2, dogNext = 3, dogSince = 0, dogMark = -1, cheers = 0; bool dogHas = false;
+    int set[3] = {}, tunes = 1, at = 0, pass = 0, passes = 2, half = 0 /* 0 to 3: AABB */, partAt = 0, partLen = 64, starter = Nuala, paused = 0 /* until this bar */, claim = 0, soloist = -1, soloFor = 0, tunesPlayed = 0, ended = -1, shift = 0, keyRule = -1, fixedAt = -1; bool in[4] = {}, piping = false, picking = false /* Colm has the bouzouki */; Pot pot; float potRate = 0.03f; Body dog; Rng tap; Pint pint; Guest barman; int glass[kPeople] = {} /* whoever of the four has a pint: until this bar */; int dogUntil = 2, dogNext = 3, dogSince = 0, dogMark = -1, cheers = 0; bool dogHas = false;
 
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i != Colm; } static bool solos (int) { return true; }
     const Tune& now() const { return kTune[set[at]]; } int kind() const { return now().kind; } bool playing() const { return paused == 0; } float baseNote() const { return 62.0f + (float) shift; }
     float push() const { static constexpr float to[5] = { 1, 1, 1.06f, 0.8f, 1.12f }; return playing() ? to[kind()] : 1; } int nowKey() const { return ((now().home + shift) % 12 + 12) % 12; }
 
     // ---------------------------------------------------------------- the session
-    void begin (const Rules& k) { (void) book(); door.seed (paws.next()); potRate = 1.0f / (float) door.i (22, 44); dog.x = 128; dog.act = fFire; dog.at = rKitchen; start (k); }
+    void begin (const Rules& k) { (void) book(); door.seed (paws.next()); tap.seed (door.s ^ 0xBA2ull); barman.name = 0; barman.x = kIdleX; barman.f = 1; barman.at = rLounge; barman.act = gStand; potRate = 1.0f / (float) door.i (22, 44); dog.x = 128; dog.act = fFire; dog.at = rKitchen; start (k); }
     void start (const Rules& k)
     {
         auto& g = rng; paused = 0; at = pass = half = 0; int kd = k.beat > 0 ? k.beat - 1 : -1; if (kd < 0) { const float x = g.f(); kd = x < 0.38f ? tJig : x < 0.76f ? tReel : x < 0.86f ? tPolka : x < 0.92f ? tHornpipe : tAir; } int pool[kTunes], c = 0; for (int i = 0; i < kTunes; ++i) if (kTune[i].kind == kd) pool[c++] = i; for (int i = c - 1; i > 0; --i) std::swap (pool[i], pool[g.i (0, i)]); const int last = set[0];
@@ -133,7 +139,22 @@ public:
     {
         if (q.kind == qHark) return; if (q.kind == qPot) { if (! pot.over) pot.heat = 1; return; } bool any = false; for (auto& g : guest) if (g.here() && g.at == rLounge && g.act != gSleep) { drink (g, 0.22f); any = true; } if (any) { noise (out, xCheer, 0.7f, 1, 62); noise (out, xGlass, 0.8f, 1); } else speak (p[door.i (0, 3)], sWhat);
     }
-    void drink (Guest& g, float how) { ++g.had; g.merry = std::min (1.4f, g.merry + how); g.act = gStand; g.until = bar() + door.i (2, 4); greet (g, hDrink); }
+    void drink (Guest& g, float how) { ++g.had; g.merry = std::min (1.4f, g.merry + how); g.act = gStand; g.until = bar() + door.i (2, 4); greet (g, hDrink); if (bar() >= g.sup) g.holds = 2; }
+
+    // ---------------------------------------------------------------- behind the bar
+    void barSays (int what) { told (barman, what, tap.i (0, 9999)); }
+    /** Draw, let it settle, top it up, and leave it on the bar. Then somebody has it, and he starts another. */
+    void barBar()
+    {
+        auto& q = pint; const int b = bar(); if (q.state != pReady) { if (b < q.until) return; q.since = b; switch (q.state) { case pNo: q.state = pDrawing; q.until = b + 2; barman.x = kTapX; barman.dir = -1; if (tap.chance (0.35f)) barSays (hPint); break; case pDrawing: q.state = pSettling; q.until = b + 4; ++q.drawn; if (tap.chance (0.5f)) barSays (hDrink); break; case pSettling: q.state = pTopping; q.until = b + 1; barman.x = kTapX; break; default: q.state = pReady; q.until = b; if (tap.chance (0.6f)) barSays (hHello); break; } return; }
+        if (q.taker >= 0) { const int i = q.taker; const bool still = i < 10 ? p[i].errand && p[i].act == aWalk && p[i].to == rLounge : guest[i - 10].here() && guest[i - 10].act == aWalk && guest[i - 10].then == gPint; if (still) return; q.taker = -1; } if (b <= q.since) return;
+        int c[kPeople + kGuests], m = 0; for (auto& r : p) if (r.act == aLounge && r.until > b + 1 && glass[r.id] <= b) c[m++] = r.id; for (int i = 0; i < kGuests; ++i) { const auto& g = guest[i]; if (g.here() && g.at == rLounge && (g.act == gStand || g.act == gDance) && b >= g.sup) c[m++] = 10 + i; } if (! m) return; q.taker = c[tap.i (0, m - 1)]; if (q.taker < 10) errand (p[q.taker], rLounge, kTakeX, aLounge); else { auto& g = guest[q.taker - 10]; send (g, rLounge, kTakeX, gPint); g.until = b + 30; }
+    }
+    void barStep (Events& out)
+    {
+        auto& q = pint; if (barman.x < kIdleX && (q.state == pSettling || q.state == pReady || q.state == pNo)) barman.x = std::min (kIdleX, barman.x + 1.5f); if (q.state != pReady || q.taker < 0) return; const int i = q.taker; if (i < 10) { auto& r = p[i]; if (r.act != aLounge || std::abs (r.x - kTakeX) > 2) return; glass[i] = bar() + 6; mutter (r, 6, tap.i (0, 9999)); r.until = std::max (r.until, bar() + 4); errand (r, rLounge, spot (rLounge, i), aLounge); note (lPint, i, 0); }
+        else { auto& g = guest[i - 10]; if (g.act != gPint) return; g.holds = 1; g.sup = bar() + 7; ++g.had; g.merry = std::min (1.4f, g.merry + 0.15f); told (g, hPint, tap.i (0, 9999)); send (g, rLounge, seat (i - 10), gStand); g.until = bar() + tap.i (3, 5); note (lPint, i, 0); } noise (out, xGlass, 0.35f, 1, 56); q.state = pNo; q.taker = -1; q.until = bar() + 1; ++q.taken;
+    }
     void guestLife (Guest& g, int i, const Rules&)
     {
         const int b = bar(); auto& d = door; if (g.act == gSleep) { g.merry = 0.3f; g.act = gStand; greet (g, hWake); note (lAwake, g.name, 0); g.until = b + d.i (1, 3); return; }
@@ -176,12 +197,12 @@ public:
     }
     void petLife (const Rules& k, Events& out)
     {
-        guestBar (k); for (auto& g : guest) if (g.here()) g.merry = std::max (0.0f, g.merry - (g.act == gSleep ? 0.0f : 0.011f)); if (! pot.over) pot.heat += potRate; auto& g = paws; const int b = bar(); if (dog.act == aWalk || b < dogUntil) return; dogHas = false; if (dog.act == fTail || dog.act == fHowl) dog.act = fSit; if (b < dogNext) return; dogNext = b + (k.pet == 0 ? g.i (6, 12) : k.pet == 1 ? g.i (2, 6) : g.i (0, 2)); int t; bool sleeper = false; for (auto& q : guest) sleeper |= q.here() && q.act == gSleep && q.at == rLounge;
+        guestBar (k); barBar(); for (auto& g : guest) if (g.here()) g.merry = std::max (0.0f, g.merry - (g.act == gSleep ? 0.0f : 0.011f)); if (! pot.over) pot.heat += potRate; auto& g = paws; const int b = bar(); if (dog.act == aWalk || b < dogUntil) return; dogHas = false; if (dog.act == fTail || dog.act == fHowl) dog.act = fSit; if (b < dogNext) return; dogNext = b + (k.pet == 0 ? g.i (6, 12) : k.pet == 1 ? g.i (2, 6) : g.i (0, 2)); int t; bool sleeper = false; for (auto& q : guest) sleeper |= q.here() && q.act == gSleep && q.at == rLounge;
         if (sleeper && g.chance (0.3f)) t = fLick; else if (k.pet == 0) t = g.one ({ fSit, fFire, fFire, fPaw, fHerd }); else if (g.chance (k.pet == 2 ? 0.7f : 0.45f)) t = g.one ({ fHerd, fHerd, fHowl, fSausage, fStick, fPint, fTail, fDoor }); else t = g.one ({ fSit, fFire, fPaw, fHerd, fTail }); trick (k, t); (void) out;
     }
     void petMusic (const Rules&, Events& out)
     {
-        guestStep(); stove (out); if (walk (dog, dog.then == fHerd || dog.then == fDoor ? 11.0f : 7.5f)) dogArrives (out); auto& g = paws; const float louder = 0.5f; switch (dog.act)
+        guestStep(); barStep (out); stove (out); if (walk (dog, dog.then == fHerd || dog.then == fDoor ? 11.0f : 7.5f)) dogArrives (out); auto& g = paws; const float louder = 0.5f; switch (dog.act)
         {
             case fHowl: if (playing() && n % 12 == 0) noise (out, xSqueak, 0.35f, 8, 64); break; case fDoor: if (n % 16 == 0) noise (out, xBark, 0.6f, 1, 57); break;
             case fHerd:

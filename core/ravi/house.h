@@ -4,6 +4,7 @@
 // a pulse appears; then the tabla comes in and there's a gat, a short tune that goes round the tala with improvising in between, slow, then twice
 // as fast, then twice as fast again; then a jhala, all rattling high strings, and a last tihai: something said three times so that it ends on the one.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/household.h"
 
 namespace ravi
@@ -52,6 +53,7 @@ struct Gat { struct Note { int16_t at, len; int8_t p; }; Note t[40]; int n = 0; 
 class House : public Household<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 1u << pRavi;      // the recordings it plays
     int raga = 0, tala = 0, part = cAlap, since = 0, until = 8, unit = 4 /* steps a beat */, sam = 0 /* the step the cycle began */, cycle = 0, lead = Kiran, doing = wNothing, turns = 0, laps = 0, rate = 0 /* of the tabla */, tihai = -1, ended = -1, tihaiLen = 0, tihaiGap = 0, wasRaga = -1, keyRule = -1, solos_ = 0 /* cycles of tabla solo still to come */, asked = -1, claim = 0; float high = 0; bool landed = false /* a tihai has just come out on the one, so something has to be there to meet it */; Gat gat, antara; int8_t theme[8] = {}; int nTheme = 0, drums = 0 /* the monkey's on the tabla until this bar */;
 
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i == Kiran || i == Arjun; } static bool solos (int i) { return i != Meena; }

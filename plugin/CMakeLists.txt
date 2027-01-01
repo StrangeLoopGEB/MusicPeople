@@ -1,6 +1,6 @@
 # logo, recordings (CC0) and fonts (SIL Open Font Licence, see Resources/fonts)
 set(RES ${CMAKE_SOURCE_DIR}/Resources)
-juce_add_binary_data(MusicData SOURCES ${RES}/strange_loop_mobius.png ${RES}/fonts/pixelify.ttf ${RES}/fonts/rubik.ttf ${RES}/fonts/rubik-medium.ttf ${RES}/fonts/fell.ttf ${RES}/fonts/alegreya.ttf ${RES}/fonts/alegreyabold.ttf ${RES}/samples/violin.ogg ${RES}/samples/bass.ogg ${RES}/samples/keys.ogg)
+juce_add_binary_data(MusicData SOURCES ${RES}/strange_loop_mobius.png ${RES}/fonts/pixelify.ttf ${RES}/fonts/rubik.ttf ${RES}/fonts/rubik-medium.ttf ${RES}/fonts/fell.ttf ${RES}/fonts/alegreya.ttf ${RES}/fonts/alegreyabold.ttf ${RES}/samples/violin.ogg ${RES}/samples/viola.ogg ${RES}/samples/cello.ogg ${RES}/samples/keys.ogg ${RES}/samples/ravi.ogg ${RES}/samples/otto.ogg ${RES}/samples/slainte.ogg ${RES}/samples/piano.ogg ${RES}/samples/bass.ogg ${RES}/samples/jazz.ogg ${RES}/samples/mud.ogg ${RES}/samples/metal.ogg)
 set_target_properties(MusicData PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/Source)

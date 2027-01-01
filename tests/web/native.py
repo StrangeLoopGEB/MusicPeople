@@ -1,7 +1,7 @@
 """The same again with a native build of the same code. Run after engine.mjs, with the same number of seconds."""
 import array, ctypes as C, math, struct, sys
-SECS = int(sys.argv[1]) if len(sys.argv) > 1 else 60; B = 'build_web'; x = C.CDLL(f'./{B}/music.so'); x.mp_out.restype = C.POINTER(C.c_float); x.mp_kept_data.restype = C.c_void_p; x.mp_bank.argtypes = [C.c_char_p, C.c_int] * 3; o = [open(f'Resources/samples/{n}.ogg', 'rb').read() for n in ('violin', 'bass', 'keys')]; x.mp_bank(*[v for b in o for v in (b, len(b))]); bad = 0
-for w, n in enumerate(('dance', 'goldberg', 'oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega')):
+SECS = int(sys.argv[1]) if len(sys.argv) > 1 else 60; B = 'build_web'; x = C.CDLL(f'./{B}/music.so'); x.mp_out.restype = C.POINTER(C.c_float); x.mp_kept_data.restype = C.c_void_p; x.mp_bank.argtypes = [C.c_char_p, C.c_int] * 4; o = [open(f'Resources/samples/{n}.ogg', 'rb').read() for n in ('violin', 'viola', 'cello', 'keys')]; x.mp_bank(*[v for b in o for v in (b, len(b))]); x.mp_pack.argtypes = [C.c_int, C.c_char_p, C.c_int]; q = [open(f'Resources/samples/{n}.ogg', 'rb').read() for n in ('ravi', 'otto', 'slainte', 'piano', 'bass', 'jazz', 'mud', 'metal')]; [x.mp_pack(i, b, len(b)) for i, b in enumerate(q)]; bad = 0
+for w, n in enumerate(('dance', 'goldberg', 'oblique', 'ravi', 'otto', 'slainte', 'dream', 'beatnik', 'vega', 'mud', 'metal')):
     x.mp_use(w)
     for seed in (21, 777, 40404):
         x.mp_wipe(); x.mp_seed(seed); x.mp_render(1024, 0, 0); N = SECS * 48000 // 1024; L = array.array('f'); R = array.array('f')

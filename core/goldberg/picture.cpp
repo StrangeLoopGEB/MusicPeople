@@ -19,7 +19,7 @@ static pix::String diaryText (const Diary& d)
         case dMadeUp: return a + " and " + b + " have made up"; case dStormed: return a + " stormed off. Both are sulking"; case dSulkOver: return a + " has stopped sulking"; case dBack: return a + " has picked up " + kit;
         case dCanon: return d.a < kSet[mGround].count ? "They begin canon " + pix::String (d.a + 1) : "They begin: " + pix::String::fromUTF8 (kCanon[pix::jlimit (0, kCanons - 1, d.a)].label); case dBowing: return a + " has taken up " + b + "'s bowing"; case dMoves: return "Two agreed: they move to " + keyName (d.a); case dYes: return a + " says yes, for about " + pix::String (d.b) + " bars";
         case dSwap: return a + " and " + b + " have swapped parts"; case dCover: return a + " is covering for " + b; case dTop: return "Again, from the top"; case dFavourite: return "It's a favourite of " + a + "'s";
-        case dToKeys: return a + " fancies the harpsichord"; case dKeys: return a + " is at the harpsichord"; case dHowl: return "Wurst is singing along with " + a; case dWig: return "Wurst has stolen " + a + "'s wig!"; case dWigBack: return a + " has the wig back, a bit chewed"; case dSausage: return "Wurst has made off with the sausages";
+        case dToKeys: return a + " fancies the harpsichord"; case dKeys: return a + " is at the harpsichord"; case dHowl: return "Wurst is singing along with " + a; case dWig: return "Wurst has stolen " + a + "'s wig!"; case dWigBack: return a + " has the wig back, a bit chewed"; case dSausage: return "Wurst has made off with the sausages"; case dFeast: { static const char* const in[kRooms] = { "Lotte's room", "Anton's room", "Greta's room", "the coffee room", "the kitchen", "Otto's room" }; return pix::String ("Wurst is eating sausages in ") + in[std::clamp (d.a, 0, kRooms - 1)]; } case dHang: return a + " has hung up some fresh sausages";
         case dPaws: return "Wurst is at the harpsichord"; case dGenius: return "Wurst is playing the canon. Properly."; case dShoo: return a + " has turned Wurst off the stool"; case dTail: return "Wurst is after his own tail"; case dNap: return "Wurst is asleep by the fire";
         default: return {};
     }
@@ -30,7 +30,7 @@ static pix::String sayText (int say, int pick)
         { "I have lost count", "Round and round...", "My candle is low", "My fingers need a rest" }, { "Someone must keep it going" }, { "Is there any left?", "Black as the Devil", "Have you read this?" }, { "Any gingerbread?", "Smells good", "Who ate the sausage?" },
         { "You are FLAT!", "That is NOT the canon!", "You came in EARLY!", "A goat bows better!", "Upside DOWN, I said!", "Himmel!" }, { "Forgive me", "You had a point", "Peace, then?" }, { "Hmpf", "One note a beat. No more." }, { "Enough of that", "Back to my own way" },
         { "Which one is this?", "Play that again", "I heard you upstairs" }, { "Oh, I like that", "Show me that bow" }, { "Not NOW!" }, { "They said WHAT?" }, { "Stay out of it!" }, { "Who's with me?", "Surely you agree?", "What do you all say?" }, { "I agree", "Yes, let's", "If you insist" },
-        { "No bow, no tuning. Bliss.", "Now, all ten fingers", "It never goes flat" }, { "He's sharper than you are", "Everyone's a critic", "Wurst! Not in the canon!" }, { "My WIG!", "Wurst! Bring that back!" }, { "Off the stool, Wurst!", "Down, sir!" }, { "Did he just...?", "That was the CANON!", "Bar for bar!" }, { "My sausages!", "Stop that dog!" }, { "It's wet", "Covered in hairs", "Thank you, Wurst. I think." }, { "The stool's taken" } } };
+        { "No bow, no tuning. Bliss.", "Now, all ten fingers", "It never goes flat" }, { "He's sharper than you are", "Everyone's a critic", "Wurst! Not in the canon!" }, { "My WIG!", "Wurst! Bring that back!" }, { "Off the stool, Wurst!", "Down, sir!" }, { "Did he just...?", "That was the CANON!", "Bar for bar!" }, { "My sausages!", "Stop that dog!" }, { "It's wet", "Covered in hairs", "Thank you, Wurst. I think." }, { "The stool's taken" }, { "And these are NOT for the dog", "Higher, this time", "That should last a day or two", "Wurst! Don't even look" } } };
     const auto& v = w[(size_t) pix::jlimit (0, (int) kSays - 1, say)]; return v.empty() ? pix::String() : pix::String (v[(size_t) pick % v.size()]);
 }
 static pix::String roleText (const House& h, int who)
@@ -65,7 +65,7 @@ public:
     pix::String aside() const override { const auto& c = h->music(); return pix::String (c.by) + ". Written in " + ui::keyName (c.tonic + (c.minor ? 12 : 0)) + "."; }
 private:
     std::unique_ptr<House> h = std::make_unique<House>();
-    void backdrop(); void person (pix::Graphics&, const Person&, float glow, bool busy); void instrument (pix::Graphics&, int who, float x, float y, bool right, bool plucked, bool playing); void hound (pix::Graphics&); void picture();
+    void backdrop(); static void links (pix::Graphics&, float x, float y, int i); void person (pix::Graphics&, const Person&, float glow, bool busy); void instrument (pix::Graphics&, int who, float x, float y, bool right, bool plucked, bool playing); void hound (pix::Graphics&); void picture();
     At at[5]; float beat[4] = {}, bow[4] = {}, bowTo[4] = { 4, 4, 4, 4 };
 };
 
@@ -131,7 +131,7 @@ void GoldbergPicture::backdrop()
     // kitchen: the hearth, copper on the wall, a barrel, bread
     p (C::stoneD, 86, 180, 44, 50); p (C::stone, 82, 176, 52, 7); p (0xffc4b69e, 82, 176, 52, 1); p (C::iron, 92, 192, 32, 38); p (C::k, 94, 194, 28, 36); for (int y = 184; y < 230; y += 7) { p (0xff94897a, 86, (float) y, 6, 1); p (0xff94897a, 124, (float) y, 6, 1); } p (C::iron, 107, 192, 1, 9); p (C::iron, 101, 201, 13, 8); p (0xff4a4644, 101, 201, 13, 1); p (C::woodD, 98, 226, 20, 3);
     p (C::brass, 88, 170, 3, 6); p (C::copper, 96, 171, 8, 5); p (0xff7ba0c4, 118, 170, 5, 6);
-    p (C::oakD, 28, 181, 44, 1); for (int i = 0; i < 4; ++i) { const float x = 32.0f + i * 11, r = 7.0f - i; p (C::iron, x + 2, 182, 1, 4); p (C::copper, x + 3 - r / 2, 186, r, r); p (0xffe39a63, x + 3 - r / 2, 186, r, 1); } for (int i = 0; i < 3; ++i) { p (C::iron, 146.0f + i * 9, 169, 1, 4); p (i == 1 ? 0xff9a4a3a : 0xffb35c44, 144.0f + i * 9, 173, 5, i == 1 ? 12.0f : 8.0f); }
+    p (C::oakD, 28, 181, 44, 1); for (int i = 0; i < 4; ++i) { const float x = 32.0f + i * 11, r = 7.0f - i; p (C::iron, x + 2, 182, 1, 4); p (C::copper, x + 3 - r / 2, 186, r, r); p (0xffe39a63, x + 3 - r / 2, 186, r, 1); }
     p (C::oak, 26, 210, 15, 20); p (C::oakL, 25, 214, 17, 10); p (C::iron, 25, 213, 17, 1); p (C::iron, 25, 225, 17, 1); p (C::oak, 150, 212, 32, 3); p (C::oakD, 152, 215, 2, 15); p (C::oakD, 178, 215, 2, 15); p (0xffc98f4a, 155, 207, 10, 5); p (0xffe0ad68, 157, 206, 6, 2); p (0xffd9c06a, 169, 208, 8, 4);
     // Otto: a long-case clock, a town in a frame, shelves
     p (C::oakD, 362, 178, 16, 52); p (C::wood, 363, 179, 14, 50); p (C::oakD, 360, 175, 20, 4); p (C::gold, 366, 182, 8, 8); p (C::cream, 367, 183, 6, 6); p (C::k, 370, 184, 1, 3); p (C::k, 370, 186, 2, 1); p (C::k, 366, 194, 8, 24);
@@ -195,6 +195,10 @@ void GoldbergPicture::person (pix::Graphics& g, const Person& r, float glow, boo
         const float vx = std::round (x), vy = Y - 21; p (c.coat, right ? X + W - 1 : X - 5, Y - 18, 6, 3); instrument (g, r.id, vx, vy, right, r.man.bow == bPlucked, true); p (C::skin, right ? vx + 14 : vx - 16, vy + 1, 2, 2);
         const float hy2 = r.man.bow == bPlucked ? vy + 1 : vy + 6 + std::round (bow[r.id]), hx = right ? vx + 6 : vx - 8; p (c.coat, right ? X + 1 : X + W - 4, Y - 20, 3, 5); p (c.coat, right ? X + 3 : X + W - 9, Y - 16, 6, 3); p (C::skin, hx, hy2, 2, 2); return;
     }
+    if (r.act == aHang || (walk && r.then == aHang && h->larder.stage == 2))
+    {   // reaching into the cupboard, or up to the hooks
+        const int s = h->larder.stage; if (s >= 3) { p (c.coat, X + W - 2, Y - 27, 3, 8); p (C::skin, X + W - 2, Y - 30, 3, 3); p (c.coat, X + 1, Y - 26, 3, 7); p (C::skin, X + 1, Y - 29, 3, 3); links (g, X + W - 1, Y - 38, 0); } else if (s == 1) { p (c.coat, X - 6, Y - 19, 7, 3); p (C::skin, X - 8, Y - 19, 2, 3); p (c.coat, X - 5, Y - 14, 6, 3); p (C::skin, X - 7, Y - 14, 2, 3); } else { p (c.coat, right ? X + W - 1 : X - 5, Y - 19, 6, 3); p (C::skin, right ? X + W + 5 : X - 7, Y - 19, 2, 3); for (int i = 0; i < 3; ++i) links (g, (right ? X + W + 1 : X - 9) + (float) i * 4, Y - 17, i); } return;
+    }
     arm (X - 2, Y - 21 + st); arm (X + W - 1, Y - 21 + (walk ? 1 - st : 0));
     if (r.act == aKitchen) { p (0xffc07a3c, right ? X + W + 1 : X - 4, Y - 16, 4, 4); p (0xffe6b070, right ? X + W + 1 : X - 4, Y - 16, 4, 1); }
     if (r.act == aCoffee) { p (C::cream, right ? X + W + 1 : X - 4, Y - 17, 4, 3); }
@@ -229,11 +233,18 @@ void GoldbergPicture::hound (pix::Graphics& g)
     else { q (fur, 7, -10, 5, 5); q (fur, 12, -8, 3, 2); q (C::k, 14, -8, 1, 1); q (C::k, 10, -9, 1, 1); q (ear, 7, -10, 2, 5); if (d.owner >= 0) wig (7, -10); if (d.sausages && d.act != aFeast) q (meat, 13, -6, 3, 2); }
 }
 
+/** A string of sausages, folded over a hook. */
+void GoldbergPicture::links (pix::Graphics& g, float x, float y, int i)
+{
+    const pix::uint32 a = i == 1 ? 0xffa04a34 : 0xffb5583e, b = i == 1 ? 0xffc87858 : 0xffd98a68; for (int k = 0; k < 3; ++k) { const float Y = y + (float) k * 5; px (g, a, x, Y, 2, 4); px (g, b, x, Y, 1, 2); px (g, a, x + 3, Y + (i == 1 ? 1.0f : 0.0f), 2, 4); px (g, b, x + 3, Y + (i == 1 ? 1.0f : 0.0f), 1, 2); px (g, C::iron, x + 1, Y + 4, 1, 1); } px (g, a, x + 1, y + 14, 3, 2);
+}
 void GoldbergPicture::picture()
 {
     pix::Graphics g (lo); auto p = [&g] (pix::uint32 c, float x, float y, float w, float h2) { px (g, c, x, y, w, h2); }; g.drawImageAt (bg, 0, 0); const auto& R = h->p; const float tt = (float) t;
     auto flicker = [tt] (float s) { return 0.5f + 0.5f * std::sin (tt * 9 + s) * std::sin (tt * 5.3f + s * 2); };
-    if (h->bar() < h->dog.hung) p (0xffcdbb95, 143, 173, 26, 13);      // somebody has had the sausages
+    // the sausages, or an empty hook, and the cupboard with the rest of them in
+    for (int i = 0; i < 2; ++i) { const float x = 145.0f + i * 12; p (C::iron, x + 2, 169, 1, 3); if (i < h->larder.hanging) links (g, x, 172, i); }
+    { const auto& q = h->larder; const bool open = q.by >= 0 && q.stage == 1; p (C::oakD, 48, 198, 26, 32); p (C::oak, 49, 199, 24, 29); p (C::oakL, 47, 197, 28, 2); if (open) { p (C::k, 51, 202, 20, 25); p (C::oakD, 51, 214, 20, 1); for (int i = 0; i < 3; ++i) links (g, 52.0f + i * 7, 203, i); p (0xffd9c06a, 53, 220, 6, 4); p (C::copper, 62, 219, 6, 5); p (C::oakL, 43, 202, 5, 25); p (C::oakL, 74, 202, 5, 25); } else { p (C::oakD, 60, 201, 1, 26); p (C::oakL, 51, 202, 8, 1); p (C::oakL, 62, 202, 8, 1); p (C::oakD, 51, 213, 8, 1); p (C::oakD, 62, 213, 8, 1); p (C::brass, 58, 214, 1, 3); p (C::brass, 62, 214, 1, 3); } }
     // smoke from the chimney, the fire, the clock
     for (int i = 0; i < 5; ++i) { const float q = std::fmod (tt * 0.25f + i * 0.2f, 1.0f); p (0x50d8cfd8, 97 + std::sin (tt + i) * 2 + q * 14, 0 + (1 - q) * 3 - 3 * q, 3 + q * 4, 3); }
     for (int i = 0; i < 9; ++i) { const float a = 3 + 8 * std::abs (std::sin (tt * (3 + i % 3) + i * 1.7f)); p (C::flameO, 99.0f + i * 2, 227 - a, 2, a); p (C::flame, 99.0f + i * 2, 228 - a * 0.55f, 2, a * 0.55f); }
@@ -289,7 +300,7 @@ pix::String GoldbergPicture::status (int i) const
     switch (r.act)
     {
         case aArgue: { int o = -1; for (auto& w : h.row) if (w.on) o = w.a == i ? w.b : w.b == i ? w.a : o; return pix::String ("Arguing with ") + (o < 0 ? "someone" : kCast[o].name); }
-        case aSulk: return "Sulking, one note a beat"; case aTune: return "Waiting for a place to come in"; case aWalk: return r.then == aTune ? "Off to the harpsichord" : r.then == aReady ? "On the way back" : r.then == aVisit ? "Off to see " + host : r.then == aCoffee ? "Off to the coffee room" : pix::String ("Off to the kitchen"); case aReady: return "Waiting for the canon to come round"; case aCoffee: return "Coffee and the newspaper"; case aKitchen: return "At the gingerbread"; case aVisit: return "In with " + host;
+        case aSulk: return "Sulking, one note a beat"; case aTune: return "Waiting for a place to come in"; case aWalk: return r.then == aHang ? "Fetching more sausages" : r.then == aTune ? "Off to the harpsichord" : r.then == aReady ? "On the way back" : r.then == aVisit ? "Off to see " + host : r.then == aCoffee ? "Off to the coffee room" : pix::String ("Off to the kitchen"); case aReady: return "Waiting for the canon to come round"; case aCoffee: return "Coffee and the newspaper"; case aKitchen: return "At the gingerbread"; case aHang: return "Hanging up the sausages"; case aVisit: return "In with " + host;
         default: break;
     }
     pix::ignoreUnused (left); return ui::roleText (h, i);

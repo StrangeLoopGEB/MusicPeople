@@ -25,7 +25,7 @@ const Info& obliqueInfo()
             { "out", "Output", kKnob, inRules, 0, 100, 75, "db30", "Overall level." },
             { "mode", "Scale", kPick, inTop, 0, 6, 0, "Let it drift|Lydian|Major|Mixolydian|Dorian|Minor|Phrygian", "The scale they share. Let it drift changes it now and then, like weather." },
             { "key", "Key", kPick, inTop, 0, 11, 2, "C|C#|D|Eb|E|F|F#|G|Ab|A|Bb|B", "The note everything rests on. If two people take up a note you suggest, the house moves there by itself." },
-            { "cat", "Cat", kPick, inTop, 0, 2, 1, "Cuddy: good cat|Cuddy: himself|Cuddy: a menace", "Cuddy the cat likes warm synthesizers. A good cat sits on top of them without touching anything. Himself sits on the keys, and what he plays goes out as MIDI too. A menace hardly ever gets down." },
+            { "cat", "Cat", kPick, inTop, 0, 2, 1, "Dinah: good cat|Dinah: himself|Dinah: a menace", "Dinah the cat likes warm synthesizers. A good cat sits on top of them without touching anything. Himself sits on the keys, and what he plays goes out as MIDI too. A menace hardly ever gets down. They all go out for fish." },
             { "bpm", "Tempo", kTempo, inTop, 40, 120, 66, "", "Tempo for Play. The DAW's tempo takes over when it gives one." },
             { "house", "Kind of day", kPick, inHidden, 0, 3, 0, "Low tide, nobody about|Fog until teatime|Three in the morning|Nobody is speaking", "" },
             { "lev0", "Hilda level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev1", "Aidan level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev2", "Nell level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev3", "Wilf level", kKnob, inLevels, 0, 100, 72, "db40", "" },
@@ -35,7 +35,7 @@ const Info& obliqueInfo()
             { "New loop", oblique::qLoop, 24, "Wipe the tape and start another loop." }, { "Fuller", oblique::qFuller, 26, "More loops, coming round sooner, for a while." }, { "Sparser", oblique::qSparser, 28, "Fewer loops, further apart, for a while." }, { "Take five", oblique::qBreak, 29, "Go and look at the sea. The loop carries on by itself until it fades." },
             { "Back to it", oblique::qBack, 31, "Come back from the kitchen, the sea room or a visit." }, { "Stir", oblique::qStir, 33, "Start an argument. This always works." }, { "Peace", oblique::qPeace, 35, "Try to end an argument, and calm everyone down." }, { "Card", oblique::qCard, 36, "Go and turn over a card. The first one to say yes goes." },
             { "Deal", oblique::qDeal, 27, "Turn over a card yourself. Then click someone in the house to give it to them, or choose them above and press Deal again. They always take it. Press Deal with Everyone chosen for a different card." },
-            { "Cuddy", oblique::qCat, 25, "Gives the cat a nudge. Nobody can say what he'll do. You can also click him." }
+            { "Dinah", oblique::qCat, 25, "Gives the cat a nudge. Nobody can say what he'll do. You can also click him." }
         },
         {}, -1, "", "Suggest notes. One note asks for a key. A few in a row suggest the notes to use.",
         { { "Low tide, nobody about", "obey=55,span=45,social=40,temper=25,evolve=40,fuller=45,cards=50,wear=30,loop=50,space=50,mode=0,key=2,bpm=66" }, { "Fog until teatime", "obey=60,span=75,social=25,temper=8,evolve=18,fuller=22,cards=30,wear=22,loop=70,space=85,mode=1,key=5,bpm=54" },

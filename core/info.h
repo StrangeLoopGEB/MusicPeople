@@ -46,9 +46,9 @@ inline std::string valueText (const Setting& s, float v)
     return n[(size_t) std::clamp ((int) (v / 100 * (float) n.size()), 0, (int) n.size() - 1)];
 }
 
-const Info& danceInfo(); const Info& goldbergInfo(); const Info& obliqueInfo(); const Info& raviInfo(); const Info& ottoInfo(); const Info& slainteInfo(); const Info& dreamInfo(); const Info& beatnikInfo(); const Info& vegaInfo();
+const Info& danceInfo(); const Info& goldbergInfo(); const Info& obliqueInfo(); const Info& raviInfo(); const Info& ottoInfo(); const Info& slainteInfo(); const Info& dreamInfo(); const Info& beatnikInfo(); const Info& vegaInfo(); const Info& mudInfo(); const Info& metalInfo();
 /** What the Piece box lists for each choice of music. Just one entry means there's nothing to choose. */
 std::vector<std::string> goldbergPieces (int music);
-inline constexpr int kHouses = 9;
-inline const Info& infoOf (int i) { return i == 0 ? danceInfo() : i == 1 ? goldbergInfo() : i == 2 ? obliqueInfo() : i == 3 ? raviInfo() : i == 4 ? ottoInfo() : i == 5 ? slainteInfo() : i == 6 ? dreamInfo() : i == 7 ? beatnikInfo() : vegaInfo(); }
+inline constexpr int kHouses = 11;
+inline const Info& infoOf (int i) { return i == 0 ? danceInfo() : i == 1 ? goldbergInfo() : i == 2 ? obliqueInfo() : i == 3 ? raviInfo() : i == 4 ? ottoInfo() : i == 5 ? slainteInfo() : i == 6 ? dreamInfo() : i == 7 ? beatnikInfo() : i == 8 ? vegaInfo() : i == 9 ? mudInfo() : metalInfo(); }
 } // namespace mp

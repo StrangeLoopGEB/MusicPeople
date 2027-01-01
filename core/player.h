@@ -190,8 +190,10 @@ private:
 };
 
 /** The recordings the Goldberg house plays. They have to outlive the player. */
-struct Recordings { const void* violin; int violinBytes; const void* bass; int bassBytes; const void* keys; int keysBytes; };
-std::unique_ptr<Player> dancePlayer(); std::unique_ptr<Player> goldbergPlayer (const Recordings&); std::unique_ptr<Player> obliquePlayer(); std::unique_ptr<Player> raviPlayer(); std::unique_ptr<Player> ottoPlayer(); std::unique_ptr<Player> slaintePlayer(); std::unique_ptr<Player> dreamPlayer(); std::unique_ptr<Player> beatnikPlayer(); std::unique_ptr<Player> vegaPlayer();
-inline std::unique_ptr<Player> playerOf (int i, const Recordings& r) { return i == 0 ? dancePlayer() : i == 1 ? goldbergPlayer (r) : i == 2 ? obliquePlayer() : i == 3 ? raviPlayer() : i == 4 ? ottoPlayer() : i == 5 ? slaintePlayer() : i == 6 ? dreamPlayer() : i == 7 ? beatnikPlayer() : vegaPlayer(); }
+struct Recordings { const void* violin; int violinBytes; const void* viola; int violaBytes; const void* cello; int celloBytes; const void* keys; int keysBytes; struct Pack { const void* ogg; int bytes; }; static constexpr int kPacks = 8; Pack band[kPacks] = {}; /* ravi, otto, slainte, piano, bass, jazz, mud, metal. Any may be missing */ };
+/** Puts them where the houses can find them. They aren't copied, so they have to stay where they are. */
+void shelve (const Recordings&);
+std::unique_ptr<Player> dancePlayer(); std::unique_ptr<Player> goldbergPlayer (const Recordings&); std::unique_ptr<Player> obliquePlayer(); std::unique_ptr<Player> raviPlayer(); std::unique_ptr<Player> ottoPlayer(); std::unique_ptr<Player> slaintePlayer(); std::unique_ptr<Player> dreamPlayer(); std::unique_ptr<Player> beatnikPlayer(); std::unique_ptr<Player> vegaPlayer(); std::unique_ptr<Player> mudPlayer(); std::unique_ptr<Player> metalPlayer();
+inline std::unique_ptr<Player> playerOf (int i, const Recordings& r) { shelve (r); return i == 0 ? dancePlayer() : i == 1 ? goldbergPlayer (r) : i == 2 ? obliquePlayer() : i == 3 ? raviPlayer() : i == 4 ? ottoPlayer() : i == 5 ? slaintePlayer() : i == 6 ? dreamPlayer() : i == 7 ? beatnikPlayer() : i == 8 ? vegaPlayer() : i == 9 ? mudPlayer() : metalPlayer(); }
 extern int gLadderQuality;     // 1 as in the plug-in, 0 for a slow phone. Set it before prepare()
 } // namespace mp

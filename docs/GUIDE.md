@@ -8,6 +8,11 @@ Use the buttons at the top. Each house has its own settings, seed, memories and 
 ## The Dance house's fridge
 Guests bring beer and put it in the fridge in the kitchen. People go and help themselves, and drop the empties wherever they happen to be. The dog fetches them, one at a time, and puts them in the bin.
 
+**Pizza.** A delivery man leaves the boxes in the kitchen, and people and the dog help themselves. There's more once it's all gone. Some of the guests end up asleep on the sofa in the lounge.
+
+## The Goldberg house's larder
+Sausages hang in the kitchen. Sooner or later Wurst has a string of them, and takes it to one of the rooms to eat. When there are none left, somebody gets more out of the cupboard and hangs them up. A *good dog* leaves them alone.
+
 ## The Oblique house
 An old coastguard cottage on the Northumberland shore.
 
@@ -22,15 +27,16 @@ An old coastguard cottage on the Northumberland shore.
 
 **The harmony** moves slowly between chords that share most of their notes. With **Scale** on *Let it drift*, the scale changes now and then too.
 
-**The cards.** Someone goes to the table in the sea room, turns one over, takes it back and plays under it for a while. Some cards are for everyone. There are 30, and **Cards** sets how often they're drawn. Press **Card** to send someone.
+**The cards.** Someone goes to the table in the sea room and turns one over. The card rises out of their hands, large enough to read, says who drew it and points at them. Then they take it back, prop it up beside them and play under it for a while. Some cards are for everyone. There are 30, and **Cards** sets how often they're drawn. Press **Card** to send someone.
 
 **A card of your own.** Press **Deal** and you turn one over yourself. Then click whoever should have it. They always take it, and if they're away from their instrument they go back to it. Press Deal again, with Everyone chosen, for a different one.
 
 The wording was written for this house, after the idea of Brian Eno and Peter Schmidt's Oblique Strategies. To add your own, see [`core/oblique/cards.h`](../core/oblique/cards.h).
 
-**Cuddy** likes warm synthesizers. When he sits on the keys, what he plays is really played: it's in the sound, and in the MIDI. He also:
+**Dinah** likes warm synthesizers. When he sits on the keys, what he plays is really played: it's in the sound, and in the MIDI. He also:
 - walks along keyboards, and bats the tape
 - pushes mugs off the table, eats cards and brings people fish
+- goes out, comes back with a fish of his own, and eats it in one of the rooms. The bones stay there until somebody tidies them up
 - runs about for no reason, stares at nothing, and sleeps
 - now and then takes the whole house into space. The sea goes quiet, and everything rings an octave higher until they land.
 
@@ -90,6 +96,8 @@ A pub on a wet street, with a session going on in every room. The lounge is the 
 
 **Visitors** come in at the front door, up to the number you set. They drink, dance, and go to listen to whoever they like. Anyone who has too much falls asleep in the bar. **A round** buys everybody a drink, which speeds things up.
 
+**Podge** is behind the bar. He draws a pint of stout, puts it on the bar and leaves it to settle. When it's ready somebody takes it, and he draws another. There's whiskey as well.
+
 **The pot** in the kitchen gets hotter until it boils over. Then somebody has to leave the tune and see to it, or a visitor does. It's every minute or two. Click it to turn the heat up.
 
 **Fly** has no sheep, so she herds the visitors. She also sings with the fiddle, steals the sausages and Colm's beater, and wakes sleepers with her tongue.
@@ -111,6 +119,8 @@ After La Monte Young's Dream House and the Theatre of Eternal Music: a few notes
 **The kitchen light** is fluorescent, and its transformer hums. The hippies go down to listen to it, hum along and tell each other about it. What they say about its tuning is true: it hums at 100 Hz, twice the mains, whatever note the house is on. On the usual G it's a bit sharp. The more people are listening, the louder you hear it. Click it to send someone. It's a nod to La Monte Young's *The Second Dream of the High-Tension Line Stepdown Transformer*.
 
 **On the kitchen table,** under the light, there are four cannabis plants. Now and then a chicken gets up there, pecks at them, and falls asleep on its back.
+
+**The nest** is in Moss's room. A chicken lays there, sits on the eggs, and in time there are chicks, which grow up. The house slowly fills with chickens. When there are more than 25, somebody has had enough and chases them out until there are as many as there were to begin with.
 
 **The chickens** go wherever they like, upstairs too. They bolt if anybody comes too close, unless they're asleep. One of them likes the piano, and what she plays goes out as MIDI.
 
@@ -146,15 +156,61 @@ A station on a far-off planet, as somebody in about 1956 would have built it.
 
 It does send MIDI, one channel each, but only where each sound starts, how loud it is and how long it lasts. The slides and the ring modulation aren't in it, so another instrument will play something quite different.
 
-**The pot.** Something with one eye and a lot of tentacles lives in it, and keeps trying to climb out. Whoever's nearest gets the broom and beats it back in. Sometimes they lose. Press **The pot**, or click it, to set it off.
+**The pot.** Something with one eye and a lot of tentacles lives in it, and keeps trying to climb out. Whoever's nearest gets the broom and hits it on the head until it goes back in. Sometimes they lose. Press **The pot**, or click it, to set it off.
+
+**The window.** Things go past the window in the lounge. One of them has a single eye, and sometimes stops to look in. Afterwards people ask each other whether anyone saw that.
+
+**The cocktail cabinet** is on the right of the lounge. The drinks have names like Escape Velocity and Dark Matter on the Rocks.
 
 **The tiger** lies at Mrs Pym's feet and follows her about. Now and then he goes to look at the pot, the crew or one of the others.
 
-**The visitors** come from the rocket on the roof. They drink, dance, take readings and say "Nice kitty".
+**The visitors** come from the rocket on the roof. They mix cocktails, dance, take readings and say "Nice kitty".
+
+## The Mud house
+A shack with a tin roof, on stilts at the edge of a swamp. Electric blues, in the style of Muddy Waters and 1950s Chicago.
+
+| Person | Plays | Character |
+|---|---|---|
+| Catfish | Slide guitar through a small, hot amplifier | Stubborn |
+| Biscuit | Harmonica, into the same sort of microphone | Has to answer back |
+| Two-Ton | Double bass | Patient |
+| No Shoes | Drums | Quick to argue |
+
+**The music.** There are twelve songs, all made up for this. Each is twelve bars long, over and over: a way in, verses, solos and a last verse. In a verse one of them sings the line on their instrument and another answers. There are four feels: shuffle, slow blues, stop-time and boogie. **Shuffle** sets how late the off-beats come, **Grit** how hard the amplifiers are driven, and **Solo** gives somebody twelve bars.
+
+**Supper.** Visitors cook things in the kitchen, such as Fried Chicken Alibi, and shout out what's ready. Everybody goes to get some, and so does the wolf. Press **Supper** or click the stove to get someone cooking. If nobody's visiting, the four do their own.
+
+**The visitors** have names like Gravy Boat Jones and Half-Pint Hattie, and talk about each other all night.
+
+**Lonesome** the wolf goes to the window in the lounge and howls at the moon, in key, more or less. Press **Wolf** or click him to send him there.
+
+## The Metal house
+A house that's falling to bits. The lights flicker, the posters aren't straight, and the sofa used to be three sofas. Everybody has long hair and wears black.
+
+| Person | Plays | Character |
+|---|---|---|
+| Kev | Rhythm guitar | Easily annoyed |
+| Morgana | Lead guitar | Stubborn |
+| Nigel | Bass | Does as he's told |
+| Big Dave | Drums, with two bass drums | Quick to argue |
+
+**The music.** There are twelve songs in four styles: thrash, gallop, doom and groove. The names stay the same, but the riffs are new every time. A song has an opening riff, verses, choruses, a breakdown, a solo and a very large ending. The two guitars play the riffs together, and the drums follow them. **Fury** sets how busy the drums are, **Gain** how hard the amplifiers are driven, and **Slop** how far apart everybody lands.
+
+**The microphone in the kitchen** is for shouting into, mostly about the food. Press **Shout** or click it to send somebody. It's part of the house noise, so it isn't sent as MIDI.
+
+**The food.** There isn't any. People look in the cupboard, the cooker and the sink, which is full of dishes.
+
+**The visitors** nod, stare at the wall, fall asleep and forget what they were saying.
+
+**Diablo** is a black cat who loves everybody. He rubs round their legs and sits on their laps.
+
+## The instruments
+Real instruments are recordings of real instruments, bent, slid and damped by whoever's playing. Each drum in a kit was recorded at several strengths and several times over, in stereo, so no two hits running are the same. Electronic ones, voices, animals and noises are worked out as they go. Marigold in the Dream house sings with the voice from Loulie Jean, another Strange Loop instrument. A few recordings are standing in for a relation that's harder to find: [the list](../Resources/samples/SOURCES.md) says which.
 
 ## In every house
 - The version number is at the top, next to the name.
-- The house follows the DAW. With the DAW stopped, press **Play**.
+- The web page starts by itself. Browsers don't let a page make a sound until you touch it, so at first the house plays in silence. The first tap or key turns the sound on.
+- In the plug-in, the house follows the DAW. With the DAW stopped, press **Play**.
 - **Seed:** the same seed, memories, requests and house rules always give the same music. Bar 33 is the same whether you play up to it or start there.
 - Moving a house rule changes everything from bar 1. Automate it if it should change part way.
 - **Run on freely** lets them carry on when the DAW loops, but a bounce won't repeat.
@@ -165,20 +221,20 @@ It does send MIDI, one channel each, but only where each sound starts, how loud 
 ## MIDI in: asking
 C3 is 60, as in Live. Channel 1 (and 6 to 16) reaches everyone. Channels 2, 3, 4 and 5 reach the four people in order.
 
-| Note | Dance | Goldberg | Oblique | Ravi, Otto | Slàinte | Dream | Beatnik | Vega IX |
-|---|---|---|---|---|---|---|---|---|
-| C0 | New idea | Another canon | New loop | New raga, New set | New set | New chord | New tune | New scene |
-| C#0 | Lights | Cembalo (go to the harpsichord) | Cuddy | Chiku, Simsim | Fly | Chickens | Birds | Tiger |
-| D0 | Busier | Ornate | Fuller | Livelier | Livelier | Livelier | Hotter | Busier |
-| D#0 | | Wurst | Deal | Finish | A round | Pass it on | A poem | The pot |
-| E0 | Calmer | Plain | Sparser | Calmer | Calmer | Calmer | Cooler | Calmer |
-| F0 | Take five | Take five | Take five | Take five | Take five | Take five | Take five | Take five |
-| G0 | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it |
-| A0 | Stir | Stir | Stir | Stir | Stir | Stir | Stir | Stir |
-| B0 | Peace | Peace | Peace | Peace | Peace | Peace | Peace | Peace |
-| C1 | Drop | Da capo | Card | Solo | Solo | Solo | Blow | Overload |
-| C-1 to A-1 | A genre | | | | | | | |
-| C#1 and up | A key, or notes to use | A key | A key, or notes to use | A home note, or the start of a tune | A key, or notes to play | A hum, or notes to play | A key, or notes to play | A home pitch, or notes to play |
+| Note | Dance | Goldberg | Oblique | Ravi, Otto | Slàinte | Dream | Beatnik | Vega IX | Mud | Metal |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C0 | New idea | Another canon | New loop | New raga, New set | New set | New chord | New tune | New scene | New song | New song |
+| C#0 | Lights | Cembalo (go to the harpsichord) | Dinah | Chiku, Simsim | Fly | Chickens | Birds | Tiger | Wolf | Diablo |
+| D0 | Busier | Ornate | Fuller | Livelier | Livelier | Livelier | Hotter | Busier | Hotter | Heavier |
+| D#0 | | Wurst | Deal | Finish | A round | Pass it on | A poem | The pot | Supper | Shout |
+| E0 | Calmer | Plain | Sparser | Calmer | Calmer | Calmer | Cooler | Calmer | Cooler | Cool it |
+| F0 | Take five | Take five | Take five | Take five | Take five | Take five | Take five | Take five | Take five | Take five |
+| G0 | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it | Back to it |
+| A0 | Stir | Stir | Stir | Stir | Stir | Stir | Stir | Stir | Stir | Stir |
+| B0 | Peace | Peace | Peace | Peace | Peace | Peace | Peace | Peace | Peace | Peace |
+| C1 | Drop | Da capo | Card | Solo | Solo | Solo | Blow | Overload | Solo | Solo |
+| C-1 to A-1 | A genre | | | | | | | | | |
+| C#1 and up | A key, or notes to use | A key | A key, or notes to use | A home note, or the start of a tune | A key, or notes to play | A hum, or notes to play | A key, or notes to play | A home pitch, or notes to play | A key, or notes to play | A key, or notes to play |
 
 Velocity is how firmly you ask. Over 95 gets more of a yes and makes them cross.
 
@@ -187,4 +243,4 @@ The four play out on channels 2 to 5, and the kitchen mic on 6, unless you chang
 
 In Ableton Live, channels alone can't separate them, because Live merges them. Either choose one person in the box next to MIDI out, or put another copy of the plugin on its own track, press **Relay...** and choose who it passes on.
 
-**Notes between the notes.** Ravi, Otto and Dream use pitches a piano hasn't got. They're sent as the nearest note with pitch bend, so set your synth's bend range to 2 semitones. Saved MIDI files get the bend too. The slides between notes are only in the built-in sound.
+**Notes between the notes.** Ravi, Otto, Dream, Vega IX and, now and then, Mud use pitches a piano hasn't got. They're sent as the nearest note with pitch bend, so set your synth's bend range to 2 semitones. Saved MIDI files get the bend too. The slides between notes are only in the built-in sound.

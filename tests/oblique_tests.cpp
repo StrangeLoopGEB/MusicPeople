@@ -1,4 +1,5 @@
 // The Oblique house: the same day twice, starting anywhere, cards, the cat, and what it all sounds like on paper.
+#include "shelf.h"
 #include "oblique/synth.h"
 #include <chrono>
 #include <cstdio>
@@ -31,7 +32,7 @@ static Result render (uint32_t seed, const Rules& k, const Log& log, int bars, d
 static void level (const std::vector<float>& x, float& peak, float& db) { double s = 0; peak = 0; for (float v : x) { peak = std::max (peak, std::abs (v)); s += v * v; } db = (float) (10 * std::log10 (s / (double) x.size() + 1e-12)); }
 
 int main (int argc, char** argv)
-{
+{ shelf();
     Rules k; auto none = std::make_unique<Log>(), log = std::make_unique<Log>();
     { Rng g; g.seed (3); for (int s = 40; s < 5000; s += g.i (20, 90)) log->add ({ s, (uint8_t) g.i (0, kAsks - 1), (uint8_t) g.i (1, 15), (uint8_t) g.i (40, 70), (uint8_t) g.i (20, 127), (uint8_t) (s & 1) }); }
     {

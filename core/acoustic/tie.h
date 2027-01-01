@@ -16,7 +16,7 @@ template <typename H> struct Tie
     /** How far the note is from the one it's sent as, in semitones. Drums have no pitch to bend. */
     static float fine (const Event& e) { return e.ins == iTabla || e.ins == iDarbuka || e.ins == iRiq ? 0.0f : e.fine; }
     static double tempo (const House& h, const mp::Player&, double bpm, bool own) { return own ? bpm * (double) h.push() : bpm; } static int kindOf (int, uint8_t&) { return -2; }
-    static void prepare (Band& b, const mp::Player&, double rate) { b.prepare (rate); }
+    static void prepare (Band& b, const mp::Player&, double rate) { b.prepare (rate, H::kRecorded); }
     static void dress (Band& b, const mp::Player& p, const House& h)
     {
         for (int i = 0; i < 4; ++i) b.level[i] = p.get (mute0 + i) > 0.5f ? 0.0f : std::pow (p.get (lev0 + i) / 72, 2.0f); b.out = std::pow (p.get (outp) / 75, 1.5f); b.buzz = p.get (buzz) / 100 * 1.6f; b.room = p.get (space) / 100; b.noises = std::pow (p.get (noises) / 72, 2.0f); H::dress (b, h);

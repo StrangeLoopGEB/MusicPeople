@@ -4,6 +4,7 @@
 //
 // There's a tiger, who prefers Mrs Pym. Visitors are the crew of a rocket. And something with one eye lives in the cooking pot and wants to get out.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/guests.h"
 
 namespace vega
@@ -19,24 +20,29 @@ inline constexpr Scene kScene[kScenes] = {
     { "Landfall", 5, { 0, 3.4f, 6.1f, 10.7f, 13.2f }, { 1.0f, 0.7f, 0.7f, 1.2f }, -0.7f, 0, 0 }, { "Empty desert", 4, { 0, 5.3f, 11.4f, 17.8f }, { 0.8f, 0.35f, 0.3f, 0.7f }, 0.1f, 0.5f, 1 },
     { "The machines below", 5, { 0, 1.6f, 6.6f, 8.3f, 13.9f }, { 0.4f, 1.3f, 1.4f, 1.5f }, 0.2f, -0.5f, 1 }, { "Something outside", 6, { 0, 1.1f, 5.7f, 6.8f, 12.4f, 18.6f }, { 1.0f, 0.9f, 0.4f, 1.6f }, 0.8f, -1, 2 },
     { "Two moons", 5, { 0, 4.2f, 7.3f, 11.6f, 16.1f }, { 1.5f, 0.3f, 0.6f, 0.5f }, 0.3f, 1, 0 }, { "Specimens", 6, { 0, 2.3f, 4.9f, 7.7f, 10.2f, 14.6f }, { 0.5f, 0.6f, 2.0f, 0.5f }, 0, 1, 1 }, { "Red alert", 5, { 0, 1.4f, 6.3f, 7.5f, 12.9f }, { 1.5f, 1.5f, 1.3f, 1.5f }, 1, 0.5f, 2 } };
-enum Lines { lIn = 100, lOut, lScan = 110, lDrinks, lScene = 120, lBeastUp = 130, lBroom, lBeaten, lEscaped, lGaveUp, lTigerPym, lTigerOther, lTigerPot, lTigerRoars, lTigerGuest };
+enum Lines { lIn = 100, lOut, lScan = 110, lDrinks, lScene = 120, lBeastUp = 130, lBroom, lBeaten, lEscaped, lGaveUp, lTigerPym, lTigerOther, lTigerPot, lTigerRoars, lTigerGuest, lCocktail, lEye };
 enum TigerAct { tLie = 60, tSit, tSniff, tGlare };
 
 /** What's in the pot. up is how far out it has got. */
 struct Beast { float up = 0, vigour = 0.01f /* a step; some nights it's keener than others */; int state = 0 /* 0 simmering, 1 climbing out, 2 out */, next = 10 /* the bar it tries again */, foe = -1 /* one of the four, or 10 + a visitor */, hitAt = -99, hits = 0, tries = 0, beaten = 0, escapes = 0, since = 0; };
-inline constexpr float kPotX = 88, kBroomX = 66;
+inline constexpr float kPotX = 88, kBroomX = 66, kBarX = 350;
+/** What goes by outside the Lounge. Only the one with one eye ever stops to look in. */
+struct Prowler { int kind = 0 /* 0 one eye, 1 all legs, 2 a slug the size of a bus, 3 several small ones */, state = 0 /* 0 nobody, 1 walking, 2 looking in */, dir = 1, until = 0, next = 5, eerie = 0 /* the bar they stop talking about it */, went = 0, looks = 0; bool nosy = false; float x = 0; };
+inline constexpr int kProwlers = 4, kCocktails = 14;
+inline constexpr const char* kCocktail[kCocktails] = { "Nebula Sling", "Old Fusioned", "Gin and Ionic", "Zero G and T", "Asteroid Sour", "Escape Velocity", "Airlock Surprise", "Dark Matter on the Rocks", "Event Horizon", "Blue Dwarf", "Solar Flare Fizz", "Long Orbit Iced Tea", "Neutrino Colada", "Bloody Martian" };
 
 class House : public Company<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 0;      // the recordings it plays
     static constexpr int kNames = 12; static float seat (int i) { constexpr float x[kGuests] = { 252, 278, 304, 330, 265, 317, 291, 243 }; return x[i % kGuests]; }
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i != Skip; } static bool solos (int) { return true; }
-    int scene = 0, sceneUntil = 0, silence = 0 /* until this step */, claim = 0, soloist = -1, soloUntil = 0, keyRule = -1, scenes = 0; float dread = 0; Body tiger; int tigerUntil = 6, tigerWith = -1, roars = 0; Beast beast;
+    int scene = 0, sceneUntil = 0, silence = 0 /* until this step */, claim = 0, soloist = -1, soloUntil = 0, keyRule = -1, scenes = 0; float dread = 0; Body tiger; int tigerUntil = 6, tigerWith = -1, roars = 0; Beast beast; Rng yonder; Prowler prowler; int mixer = -1 /* one of the four, or 10 + a visitor */, mixUntil = 0, mixed = 0;
 
     const Scene& now() const { return kScene[scene]; } float baseNote() const { return 48.0f + (float) (tonic > 6 ? tonic - 12 : tonic); } float push() const { return 1; }
 
     // ---------------------------------------------------------------- the circuits
-    void begin (const Rules& k) { door.seed (paws.next()); tonic = std::clamp (k.key, 0, 11); keyRule = k.key; scene = k.piece > 0 ? k.piece - 1 : rng.one ({ 0, 0, 1, 4 }); lasts (k); for (auto& r : p) r.nextAt = n + 5 * r.id; p[Dial].nextAt = 0; tiger.x = 120; tiger.f = 2; tiger.at = r0; tiger.act = tLie; tigerWith = Pym; note (lScene, scene, 0); }
+    void begin (const Rules& k) { door.seed (paws.next()); yonder.seed (door.s ^ 0x517Eull); tonic = std::clamp (k.key, 0, 11); keyRule = k.key; scene = k.piece > 0 ? k.piece - 1 : rng.one ({ 0, 0, 1, 4 }); lasts (k); for (auto& r : p) r.nextAt = n + 5 * r.id; p[Dial].nextAt = 0; tiger.x = 120; tiger.f = 2; tiger.at = r0; tiger.act = tLie; tigerWith = Pym; note (lScene, scene, 0); }
     void lasts (const Rules& k) { sceneUntil = bar() + 9 + (int) (k.patience * 0.32f) + rng.i (0, 7); dread = 0; ++scenes; }
     /** Up it all goes, and then nothing at all. */
     void change (const Rules& k)
@@ -114,13 +120,39 @@ public:
         if (b.up <= 0.12f && b.hits > 2) { b.up = std::max (0.0f, b.up); b.state = 0; ++b.beaten; b.next = bar() + door.i (12, 28); note (lBeaten, f, 0); if (f >= 10) { greet (guest[f - 10], hWon, 26); guest[f - 10].until = bar() + 2; guest[f - 10].act = gStand; } else if (f >= 0) { yap (p[f], 3); p[f].until = bar() + 2; } b.foe = -1; return; } if (b.up >= 1) { b.up = 1; b.state = 2; b.since = bar() + door.i (3, 5); ++b.escapes; note (lEscaped, 0, 0); noise (out, xGrowl, 0.9f, 1, 45); if (f >= 10 && guest[f - 10].act == gBroom) { guest[f - 10].act = gStand; guest[f - 10].until = bar() + 1; } b.foe = -1; }
     }
 
+    // ---------------------------------------------------------------- outside, and the cocktail cabinet
+    /** Did anybody else see that? */
+    void wonder()
+    {
+        int them[kPeople + kGuests], c = 0; for (auto& r : p) if (r.at == rLounge && r.act != aArgue) them[c++] = r.id; for (int i = 0; i < kGuests; ++i) if (guest[i].here() && guest[i].at == rLounge) them[c++] = 10 + i; if (! c) for (auto& r : p) if (r.at != rNowhere && r.act != aArgue) them[c++] = r.id; if (! c) return;
+        const int w = them[yonder.i (0, c - 1)], pick = yonder.i (0, 9999); if (w < 10) mutter (p[w], 5, pick); else told (guest[w - 10], hWatched, pick);
+    }
+    void prowlBar()
+    {
+        auto& o = prowler; auto& y = yonder; const int b = bar(); if (o.state == 0 && b >= o.next) { o.kind = y.chance (0.45f) ? 0 : y.i (1, kProwlers - 1); o.dir = y.chance (0.5f) ? 1 : -1; o.x = o.dir > 0 ? 214.0f : 370.0f; o.state = 1; o.nosy = o.kind == 0 && y.chance (0.65f); ++o.went; }
+        else if (o.state == 2 && b >= o.until) { o.state = 1; o.eerie = b + 5; } if (o.state != 2 && b < o.eerie && b >= o.eerie - 4) wonder();
+    }
+    void prowlStep()
+    {
+        auto& o = prowler; if (o.state != 1) return; const float was = o.x; o.x += (float) o.dir * (o.kind == 2 ? 0.75f : o.kind == 3 ? 1.6f : 1.05f); if (o.nosy && (was - 292) * (o.x - 292) <= 0) { o.x = 292; o.state = 2; o.nosy = false; o.until = bar() + yonder.i (3, 5); ++o.looks; note (lEye, 0, 0); return; } if (o.x < 212 || o.x > 372) { o.state = 0; o.next = bar() + yonder.i (4, 11); }
+    }
+    /** One at a time at the cabinet. Visitors go for themselves; one of the four goes when there's room. */
+    void barBar()
+    {
+        const int b = bar(); if (mixer >= 10) { const auto& g = guest[mixer - 10]; if (! g.here() || (g.act != gMix && ! (g.act == aWalk && g.then == gMix))) mixer = -1; } else if (mixer >= 0)
+        {
+            auto& r = p[mixer]; if (r.act != aLounge && ! (r.act == aWalk && r.errand)) mixer = -1; else if (r.act == aLounge && std::abs (r.x - kBarX) < 2) { r.dir = 1; if (mixUntil == 0) mixUntil = b + 2; else if (b >= mixUntil) { const int c = yonder.i (0, kCocktails - 1); mutter (r, 6, c); note (lCocktail, mixer, c); ++mixed; r.until = std::max (r.until, b + 3); errand (r, rLounge, spot (rLounge, r.id), aLounge); mixer = -1; } } return;
+        }
+        if (mixer < 0) for (auto& r : p) if (r.act == aLounge && r.until > b + 2 && yonder.chance (0.3f)) { mixer = r.id; mixUntil = 0; errand (r, rLounge, kBarX, aLounge); break; }
+    }
+
     // ---------------------------------------------------------------- the crew
     void guestLife (Guest& g, int i, const Rules&)
     {
-        const int b = bar(); auto& d = door; if (g.act == gBroom) { g.until = b + 4; if (beast.foe != 10 + i) { g.act = gStand; g.until = b + 1; } return; } if (g.at != rLounge) { send (g, rLounge, seat (i), gStand); g.until = b + d.i (3, 5); return; } const float x = d.f(); ++g.had; if (g.had > 7 && x < 0.10f) { leave (g); return; }
-        if (x < 0.34f) { const int w = d.i (0, 3); send (g, kCast[w].room, (float) kCast[w].homeX + (kRoom[kCast[w].room].side ? -50.0f : 58.0f) + (float) d.i (-6, 6), d.chance (0.55f) ? gListen : gScan); g.until = b + d.i (4, 7); return; } if (x < 0.52f) { send (g, rKitchen, 112.0f + 13.0f * (float) (i % 4), gScan); g.until = b + d.i (3, 6); return; } if (x < 0.66f) { g.act = gDance; g.until = b + d.i (3, 6); greet (g, hDance); return; } g.act = d.chance (0.3f) ? gScan : gStand; g.until = b + d.i (3, 6); greet (g, g.act == gScan ? hScan : hDrink); if (g.act == gStand && d.chance (0.15f)) note (lDrinks, g.name, 0);
+        const int b = bar(); auto& d = door; if (g.act == gBroom) { g.until = b + 4; if (beast.foe != 10 + i) { g.act = gStand; g.until = b + 1; } return; } if (g.act == gMix) { g.holds = 1 + yonder.i (0, kCocktails - 1); ++mixed; note (lCocktail, 10 + i, g.holds - 1); greet (g, hMix, 26); g.sayPick = g.holds - 1; send (g, rLounge, seat (i), gStand); g.until = b + 4; if (mixer == 10 + i) mixer = -1; return; } if (g.at != rLounge) { send (g, rLounge, seat (i), gStand); g.until = b + d.i (3, 5); return; } const float x = d.f(); ++g.had; if (g.had > 7 && x < 0.10f) { leave (g); return; }
+        if (x < 0.34f) { const int w = d.i (0, 3); send (g, kCast[w].room, (float) kCast[w].homeX + (kRoom[kCast[w].room].side ? -50.0f : 58.0f) + (float) d.i (-6, 6), d.chance (0.55f) ? gListen : gScan); g.until = b + d.i (4, 7); return; } if (x < 0.52f) { send (g, rKitchen, 112.0f + 13.0f * (float) (i % 4), gScan); g.until = b + d.i (3, 6); return; } if (x < 0.66f) { g.act = gDance; g.until = b + d.i (3, 6); greet (g, hDance); return; } if (mixer < 0 && d.chance (0.6f)) { mixer = 10 + i; send (g, rLounge, kBarX, gMix); g.until = b + 1; return; } g.act = d.chance (0.3f) ? gScan : gStand; g.until = b + d.i (3, 6); greet (g, g.act == gScan ? hScan : hDrink); if (g.act == gStand && d.chance (0.15f)) note (lDrinks, g.name, 0);
     }
-    void guestArrives (Guest& g, int i) { g.fresh = false; if (g.act == gBroom) { g.dir = 1; return; } if (g.act == gListen) { greet (g, hListen); g.dir = kRoom[g.at].side ? 1 : -1; } else if (g.act == gScan) { greet (g, hScan); if (door.chance (0.3f)) note (lScan, g.name, g.at); g.dir = g.at == rKitchen ? -1 : kRoom[g.at].side ? 1 : -1; } else g.dir = i % 2 ? -1 : 1; }
+    void guestArrives (Guest& g, int i) { g.fresh = false; if (g.act == gBroom) { g.dir = 1; return; } if (g.act == gMix) { g.dir = 1; g.until = bar() + 2; return; } if (g.act == gListen) { greet (g, hListen); g.dir = kRoom[g.at].side ? 1 : -1; } else if (g.act == gScan) { greet (g, hScan); if (door.chance (0.3f)) note (lScan, g.name, g.at); g.dir = g.at == rKitchen ? -1 : kRoom[g.at].side ? 1 : -1; } else g.dir = i % 2 ? -1 : 1; }
 
     // ---------------------------------------------------------------- the tiger
     static int roomIn (const Body& q) { return q.at; } void petHides() { if (tiger.act != aWalk) toPym (false); } void petArrives (const Rules&, Events&) {}
@@ -130,10 +162,10 @@ public:
     {
         auto& g = paws; const int b = bar(); auto& m = p[Pym]; if (tiger.act == aWalk) return; if (tigerWith == Pym && m.at != rNowhere && m.at != tiger.at) { toPym (false); tigerUntil = b + g.i (6, 14); return; }     // where she goes, he goes
         if (tigerWith == Pym && m.at == tiger.at) { if (g.chance (0.08f)) yap (m, 0); if (tiger.act == tLie && g.chance (0.30f)) noise (out, xPurr, 0.42f, 1); } else if (tiger.at != rNowhere) for (auto& q : guest) if (q.here() && q.at == tiger.at && q.act != aWalk && q.act != gBroom && door.chance (0.12f)) greet (q, hTiger, 24); if (b < tigerUntil) return; tigerUntil = b + (tigerWith == Pym ? g.i (4, 8) : g.i (8, 18));
-        const float stay = k.pet == 0 ? 0.88f : k.pet == 1 ? 0.76f : 0.62f; if (tigerWith != Pym || g.chance (stay)) { if (tigerWith == Pym) { tiger.act = g.chance (0.7f) ? tLie : tSit; tigerUntil = b + g.i (8, 18); return; } toPym (true); return; } tigerUntil = b + g.i (3, 7); const float x = g.f(); if (x < 0.35f) { tigerWith = -1; go (tiger, rKitchen, 118, tSniff); note (lTigerPot, 0, 0); return; } if (x < 0.65f) { tigerWith = -1; go (tiger, rLounge, 362, tGlare); note (lTigerGuest, 0, 0); return; } tigerWith = g.i (1, 3); const auto& c = kCast[tigerWith]; go (tiger, c.room, (float) c.homeX + (kRoom[c.room].side ? -44.0f : 62.0f), tSit); note (lTigerOther, tigerWith, 0);
+        const float stay = k.pet == 0 ? 0.88f : k.pet == 1 ? 0.76f : 0.62f; if (tigerWith != Pym || g.chance (stay)) { if (tigerWith == Pym) { tiger.act = g.chance (0.7f) ? tLie : tSit; tigerUntil = b + g.i (8, 18); return; } toPym (true); return; } tigerUntil = b + g.i (3, 7); const float x = g.f(); if (x < 0.35f) { tigerWith = -1; go (tiger, rKitchen, 118, tSniff); note (lTigerPot, 0, 0); return; } if (x < 0.65f) { tigerWith = -1; go (tiger, rLounge, 256, tGlare); note (lTigerGuest, 0, 0); return; } tigerWith = g.i (1, 3); const auto& c = kCast[tigerWith]; go (tiger, c.room, (float) c.homeX + (kRoom[c.room].side ? -44.0f : 62.0f), tSit); note (lTigerOther, tigerWith, 0);
     }
-    void petLife (const Rules& k, Events& out) { guestBar (k); beastBar (out); tigerBar (k, out); for (auto& r : p) if (r.act == aKitchen && beast.state == 0 && bar() > r.since && door.chance (0.12f)) yap (r, 4); }
-    void petMusic (const Rules&, Events& out) { guestStep(); walk (tiger, 5.2f); beastStep (out); for (auto& q : guest) if (q.here() && q.act == gScan && (n + q.seat * 7) % 20 == 0) noise (out, xScan, 0.4f, 1, 86.0f + (float) (q.seat % 4) * 2); }
+    void petLife (const Rules& k, Events& out) { guestBar (k); barBar(); prowlBar(); beastBar (out); tigerBar (k, out); for (auto& r : p) if (r.act == aKitchen && beast.state == 0 && bar() > r.since && door.chance (0.12f)) yap (r, 4); }
+    void petMusic (const Rules&, Events& out) { guestStep(); prowlStep(); walk (tiger, 5.2f); beastStep (out); for (auto& q : guest) if (q.here() && q.act == gScan && (n + q.seat * 7) % 20 == 0) noise (out, xScan, 0.4f, 1, 86.0f + (float) (q.seat % 4) * 2); }
     float volts = 0.5f, drift = 0.5f, wild_ = 0.5f;
     template <typename B> static void dress (B& b, const House& h) { b.tape = std::min (1.0f, b.buzz / 1.6f); b.buzz = 0; b.mains = 0; int c = 0; for (auto& g : h.guest) c += g.here() && g.at == rLounge; b.crowd = std::min (0.7f, 0.08f * (float) c); }
 };

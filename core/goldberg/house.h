@@ -14,11 +14,11 @@ namespace goldberg
 {
 enum Who { Lotte, Anton, Greta, Otto, kPeople };
 enum Room { rmLotte, rmAnton, rmGreta, rCoffee, rKitchen, rmOtto, kRooms, rNowhere = -1 };
-enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aCoffee, aKitchen, aVisit, aSit, aHide, aTune /* waiting at the harpsichord to come in */, aKeys, /* and the dog's own: */ aSleep, aSpin, aHowl, aGrab, aFeast, aWear, aReturn };
+enum Act { aPlay, aSulk, aArgue, aReady, aWalk, aCoffee, aKitchen, aVisit, aSit, aHide, aTune /* waiting at the harpsichord to come in */, aKeys, /* and the dog's own: */ aSleep, aSpin, aHowl, aGrab, aFeast, aWear, aReturn, aHang /* fresh sausages */ };
 enum Plan { pNone, pJam, pArgue, pFiddle };
 enum Ask { qNote, qNew, qOrnate, qPlain, qBreak, qBack, qStir, qPeace, qTop, qKeys, qDog, kAsks };
-enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sCoffee, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sPersuade, sAgree, sKeys, sHowl, sWig, sOff, sPerfect, sSausage, sThanks, sTaken, kSays };
-enum DiaryLine { dUp, dSoup, dCoffee, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dCanon, dBowing, dMoves, dYes, dSwap, dCover, dTop, dFavourite, dToKeys, dKeys, dHowl, dWig, dWigBack, dSausage, dPaws, dGenius, dShoo, dTail, dNap, kDiaryLines };
+enum Say { sNone, sYes, sNo, sLater, sBored, sStay, sCoffee, sKitchen, sRow, sSorry, sSulk, sDone, sVisit, sLike, sNotNow, sWhat, sStayOut, sPersuade, sAgree, sKeys, sHowl, sWig, sOff, sPerfect, sSausage, sThanks, sTaken, sHang, kSays };
+enum DiaryLine { dUp, dSoup, dCoffee, dFiddle, dDropIn, dOffToSee, dBored, dRow, dMadeUp, dStormed, dSulkOver, dBack, dCanon, dBowing, dMoves, dYes, dSwap, dCover, dTop, dFavourite, dToKeys, dKeys, dHowl, dWig, dWigBack, dSausage, dPaws, dGenius, dShoo, dTail, dNap, dFeast, dHang, kDiaryLines };
 
 inline constexpr int kFloorY[3] = { 230, 164, 98 };
 struct RoomInfo { int floor, side; };
@@ -104,7 +104,7 @@ struct Person : Body
     Manner man;
 };
 /** Wurst, the dachshund. He has his own dice, so whatever he does the people's evening only changes where he actually gets in the way. */
-struct Dog : Body { int until = 0, next = 9, owner = -1 /* whose wig he has */, hung = 0 /* bar the sausages are back on their hook */, paw = 60, mark = 0; bool sausages = false, genius = false; };
+struct Dog : Body { int until = 0, next = 9, owner = -1 /* whose wig he has */, paw = 60, mark = 0; bool sausages = false, genius = false; };
 struct Part { int8_t line[2] = { -1, -1 }, octave[2] = { 0, 0 }; bool own = false; int8_t cover = -1; };
 struct Row { int a = -1, b = -1, until = 0; bool on = false; };
 struct Diary { int bar = 0, line = -1, a = 0, b = 0; };
@@ -114,6 +114,8 @@ class House
 public:
     static constexpr int kDiary = 6;
     Rng rng, pup; int n = 0, key = 7, nDiary = 0;
+    /** Two strings of them, until the dog's been. Then somebody has to go to the cupboard. by: who. stage: 0 on the way to the cupboard, 1 at it, 2 taking them across, 3 hanging them up. */
+    struct Larder { int hanging = 2, by = -1, stage = 0, until = 0, bare = 0, stolen = 0, refills = 0; } larder; static constexpr float kCupboard = 78, kHooks = 142;
     Person p[kPeople]; Dog dog; Row row[2]; Diary diary[kDiary]; Memory mem;
     // the music: which canon, how far in (its own ticks), and who has which line
     int canon = 0, rise = 0 /* semitones, in the canon that climbs */, ct = 0, stage = 0 /* 0 playing, 1 final chord and a breath */, endAt = 0, turn = 0 /* 1 another canon, 2 from the top */, recent[4] = { -1, -1, -1, -1 };
@@ -298,6 +300,7 @@ private:
     void walkAll (const Rules& k) { for (auto& r : p) if (walk (r, 6.4f)) arrive (r); if (walk (dog, dog.owner >= 0 || dog.sausages ? 12.0f : 9.0f)) dogArrives (k); }
     void arrive (Person& r)
     {
+        if (r.act == aHang) { ++larder.stage; larder.until = bar() + (larder.stage == 1 ? 2 : 1); r.dir = larder.stage == 1 ? -1 : 1; return; }
         const int b = bar();
         if (r.act == aTune)
         {
@@ -398,9 +401,20 @@ private:
             }
         }
         if (seated() < 2 && b > 2) for (auto& r : p) if ((r.act == aCoffee || r.act == aKitchen || r.act == aVisit) && r.plan != pArgue) home (r);
-        agree();
+        agree(); larderBar();
         dogsLife (k);
     }
+    // ---- the sausages
+    void larderBar()
+    {
+        const int b = bar(); auto& q = larder; if (q.hanging > 0) { q.bare = b; return; } if (q.by >= 0)
+        {
+            auto& r = p[q.by]; const bool walking = r.act == aWalk && r.then == aHang; if (r.act != aHang && ! walking) { q.by = -1; return; } if (walking || b < q.until) return;
+            if (q.stage == 1) { q.stage = 2; go (r, rKitchen, kHooks, aHang); } else if (q.stage == 3) { q.hanging = 2; ++q.refills; note (dHang, r.id, 0); yap (r, sHang); q.by = -1; r.act = aKitchen; r.until = b + 2; } return;
+        }
+        if (b < q.bare + 3) return; int who = -1; for (auto& r : p) if (r.act == aKitchen) who = r.id; if (who < 0 && b > q.bare + 5) for (auto& r : p) if (r.act == aCoffee) who = r.id; if (who < 0 && b > q.bare + 14) for (auto& r : p) if (r.act == aPlay && ! r.follow && canGo (r.id, true)) who = r.id; if (who < 0) return; q.by = who; q.stage = 0; go (p[who], rKitchen, kCupboard, aHang);
+    }
+
     // ---- Wurst
     void yap (Person& r, int what) { if (r.act == aArgue) return; r.say = what; r.sayPick = (int) (pup.next() & 0xffff); r.sayUntil = n + 18; }      // what people say to a dog
     void bark() { dogNoise = nBark; }
@@ -411,7 +425,7 @@ private:
     {   // start one of his tricks, if it can be done
         if (act == aKeys) { if (! stoolFree()) return false; dogGoes (rCoffee, kStool, aKeys); return true; }
         if (act == aHowl) { const int i = pup.i (0, 3); if (p[i].act != aPlay && p[i].act != aKeys) return false; dog.mark = i; dogGoes (p[i].at, p[i].x + (kRoom[p[i].at].side ? -26.0f : 34.0f), aHowl); return true; }
-        if (act == aGrab) { if (bar() < dog.hung) return false; dog.mark = -1; dogGoes (rKitchen, 156, aGrab); return true; }
+        if (act == aGrab) { if (larder.hanging <= 0) return false; dog.mark = -1; dogGoes (rKitchen, 156, aGrab); return true; }
         if (act == aWear) { const int i = pup.chance (0.5f) ? Anton : Otto; if (dog.owner >= 0 || p[i].at == rNowhere || p[i].act == aArgue) return false; dog.mark = i; dogGoes (p[i].at, p[i].x + 12, aGrab); return true; }
         if (act == aSpin) { dog.act = aSpin; dog.until = bar() + 1; note (dTail, 0, 0); return true; }
         if (act == aSleep) { dogGoes (rKitchen, 146, aSleep); return true; }
@@ -419,12 +433,12 @@ private:
     }
     void dogArrives (const Rules&)
     {
-        const int b = bar(); auto& g = pup; dog.until = b + g.i (3, 6);
+        const int b = bar(); auto& g = pup; dog.until = b + g.i (3, 6); if (dog.act == aFeast) note (dFeast, dog.at, 0);
         if (dog.act == aKeys) { if (! stoolFree()) { dog.act = aSit; return; } dog.dir = 1; dog.paw = g.i (55, 76); dog.genius = false; dog.until = b + g.i (3, 5); note (dPaws, 0, 0); }
         else if (dog.act == aHowl) { const auto& q = p[dog.mark]; dog.dir = q.x > dog.x ? 1 : -1; dog.until = b + 3; if (q.at == dog.at) { note (dHowl, dog.mark, 0); yap (p[dog.mark], sHowl); } else dog.act = aSit; }
         else if (dog.act == aGrab)
         {
-            if (dog.mark < 0) { dog.sausages = true; dog.hung = b + 24; note (dSausage, 0, 0); bark(); for (auto& q : p) if (q.at == rKitchen) yap (q, sSausage); dogBolts (aFeast); return; }
+            if (dog.mark < 0) { dog.sausages = true; --larder.hanging; ++larder.stolen; note (dSausage, 0, 0); bark(); for (auto& q : p) if (q.at == rKitchen) yap (q, sSausage); dogBolts (aFeast); return; }
             auto& v = p[dog.mark]; if (v.at != dog.at || std::abs (v.x - dog.x) > 20 || v.act == aArgue) { dog.act = aSit; return; }     // he moved
             dog.owner = v.id; v.cross = std::min (1.0f, v.cross + 0.2f); note (dWig, v.id, 0); yap (v, sWig); dogBolts (aWear);
         }
@@ -442,7 +456,7 @@ private:
         if (dog.act == aKeys) { dog.act = aSit; dog.x -= 10; }
         if (dog.act == aHowl || dog.act == aSpin || dog.act == aSleep || dog.act == aFeast) dog.act = aSit;
         if (b < dog.next) return;
-        const float x = g.f(); const int want = k.dog <= 0 ? (x < 0.6f ? aSit : aSleep) : x < 0.16f ? aSit : x < 0.28f ? aSleep : x < 0.36f ? aSpin : x < 0.52f ? aHowl : x < 0.76f ? aKeys : x < 0.86f ? aGrab : aWear;
+        const float x = g.f(); const int want = k.dog <= 0 ? (x < 0.6f ? aSit : aSleep) : x < 0.16f ? aSit : x < 0.28f ? aSleep : x < 0.36f ? aSpin : x < 0.52f ? aHowl : x < 0.66f ? aKeys : x < 0.88f ? aGrab : aWear;
         dog.next = b + (dogTo (want) ? k.dog >= 2 ? g.i (2, 5) : g.i (7, 14) : 1);
     }
     void dogSounds (const Rules& k, Events& out)

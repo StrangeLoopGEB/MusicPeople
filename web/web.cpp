@@ -14,7 +14,8 @@ static Player& P() { return *S->p; }
 static void fetch() { S->view.resize ((size_t) P().houseBytes()); P().look (S->view.data(), S->seen); }
 
 API void* mp_alloc (int n) { return std::malloc ((size_t) n); }
-API void mp_bank (void* v, int vn, void* b, int bn, void* k, int kn) { gRec = { v, vn, b, bn, k, kn }; }
+API void mp_bank (void* v, int vn, void* a, int an, void* c, int cn, void* k, int kn) { gRec.violin = v; gRec.violinBytes = vn; gRec.viola = a; gRec.violaBytes = an; gRec.cello = c; gRec.celloBytes = cn; gRec.keys = k; gRec.keysBytes = kn; }
+API void mp_pack (int i, void* d, int n) { if (i >= 0 && i < Recordings::kPacks) gRec.band[i] = { d, n }; }
 /** Everything after this is about house i. */
 API void mp_use (int i) { S = &gSeat[i]; if (! S->p) { S->p = playerOf (i, gRec); S->p->prepare (gRate, kMaxBlock); } }
 API float* mp_params() { return P().value; }
@@ -53,7 +54,8 @@ API int vw_figures() { gData.clear(); const int n = V->figures(); for (int i = 0
 API float* vw_data() { return gData.data(); }
 API int vw_say (int i) { return put (V->figure (i).say.s); } API int vw_status (int i) { return put (V->status (i).s); } API int vw_plays (int i) { return put (V->plays (i).s); } API int vw_key() { return put (V->key().s); } API int vw_title() { return put (V->title().s); } API int vw_aside() { return put (V->aside().s); }
 API int vw_offer() { return V->offer(); } API int vw_offered() { return put (V->offered().s); }
-API int vw_card() { return put (V->card (gFresh).s); } API float vw_fresh() { return gFresh; }
+/** On or not, x, y, size, turn, and whose hand it came from. The words are asked for apart. */
+API int vw_card() { gData.clear(); const auto c = V->card(); for (float v : { (float) c.on, c.x, c.y, c.size, c.turn, c.fx, c.fy }) gData.push_back (v); return (int) gData.size(); } API int vw_card_text() { return put (V->card().text.s); } API int vw_card_head() { return put (V->card().head.s); }
 API int vw_bar() { return V->bar(); } API int vw_step() { return V->step(); } API int vw_want() { return V->want(); } API int vw_lit (int kind) { return V->lit (kind); } API int vw_click (float x, float y) { return V->click (x, y); }
 API int vw_diary_count() { return V->diaryCount(); } API int vw_diary (int i) { return put (V->diary (i).s); } API int vw_diary_info (int i) { return V->diaryBar (i) * 2 + V->diaryLoud (i); }
 API float* vw_moods() { gData.clear(); for (int i = 0; i < 4; ++i) { const auto m = V->mood (i); for (float q : { m.bored, m.cross, (float) m.sounding, (float) m.mad }) gData.push_back (q); } return gData.data(); }

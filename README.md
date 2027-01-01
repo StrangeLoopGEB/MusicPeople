@@ -6,21 +6,23 @@ Tiny musicians live in a house, play music, get bored, wander off and argue. You
 
 [![The Slàinte house: a pub with a fiddler, a piper, an accordion player, a bouzouki player and a sheepdog](docs/images/music-people.png)](https://strangeloopgeb.github.io/MusicPeople/)
 
-There are nine houses with four musicians in each. Left alone, they make music that keeps changing. They also make friends, hold grudges, visit each other and have rows, and you hear the difference when they do.
+There are eleven houses with four musicians in each. Left alone, they make music that keeps changing. They also make friends, hold grudges, visit each other and have rows, and you hear the difference when they do.
 
 ## The houses
 
 | House | What they play | Who lives there | And |
 |---|---|---|---|
-| **Dance** | Techno and nine other genres | Morag, Eck, Isla and Shug | Guests, a kitchen mic, a mirror ball and a fridge full of beer |
-| **Goldberg** | Canons by Bach and others, about 1700 | Lotte, Anton, Greta and Otto | A harpsichord, and Wurst the dachshund |
-| **Oblique** | Slow, drifting music from tape loops and cards | Hilda, Aidan, Nell and Wilf | The sea, and Cuddy the cat |
+| **Dance** | Techno and nine other genres | Morag, Eck, Isla and Shug | Guests, a kitchen mic, a mirror ball, a fridge full of beer, and pizza |
+| **Goldberg** | Canons by Bach and others, about 1700 | Lotte, Anton, Greta and Otto | A harpsichord, and Wurst the dachshund, who likes sausages |
+| **Oblique** | Slow, drifting music from tape loops and cards | Hilda, Aidan, Nell and Wilf | The sea, and Dinah the cat |
 | **Ravi** | North Indian classical music | Kiran, Arjun, Meena and Dev | The river, and Chiku the monkey |
 | **Otto** | Classical music and songs of the Middle East | Yusuf, Leyla, Samira and Tarek | The Bosphorus, and Simsim the hoopoe |
-| **Slàinte** | A session: jigs, reels, polkas, hornpipes and an air | Nuala, Declan, Maeve and Colm | A bar, visitors, Fly the sheepdog and a pot that boils over |
+| **Slàinte** | A session: jigs, reels, polkas, hornpipes and an air | Nuala, Declan, Maeve and Colm | A bar with a barman, visitors, Fly the sheepdog and a pot that boils over |
 | **Dream** | One long chord at a time, with a prepared piano | Juniper, River, Marigold and Moss | Lava lamps, hippies and chickens |
 | **Beatnik** | Jazz: swing, up tempo, ballads, Latin and cool | Miriam, Hollis, Clyde and Dot | A Poetry Room, and birds that come and go by the window |
-| **Vega IX** | The electronic soundtrack of a 1950s science fiction film | Mrs Pym, Skip, Zib and Dial | A tiger, a rocket's crew, and something in the pot |
+| **Vega IX** | The electronic soundtrack of a 1950s science fiction film | Mrs Pym, Skip, Zib and Dial | A tiger, a rocket's crew, cocktails, and something in the pot |
+| **Mud** | Electric blues in a shack by a swamp | Catfish, Biscuit, Two-Ton and No Shoes | Supper, and Lonesome the wolf, who howls at the moon |
+| **Metal** | Heavy metal | Kev, Morgana, Nigel and Big Dave | A microphone to shout into, no food, and Diablo the cat |
 
 | Dance | Goldberg | Oblique |
 |---|---|---|
@@ -29,12 +31,14 @@ There are nine houses with four musicians in each. Left alone, they make music t
 | ![Ravi](docs/images/ravi.png) | ![Otto](docs/images/otto.png) | ![Slàinte](docs/images/slainte.png) |
 | **Dream** | **Beatnik** | **Vega IX** |
 | ![Dream](docs/images/dream.png) | ![Beatnik](docs/images/beatnik.png) | ![Vega IX](docs/images/vega.png) |
+| **Mud** | **Metal** | |
+| ![Mud](docs/images/mud.png) | ![Metal](docs/images/metal.png) | |
 
 [The guide](docs/GUIDE.md) has the details of each house.
 
 ## Quick start
 
-1. Pick a house at the top and press **Play**.
+1. Pick a house at the top. In the plug-in and the app, press **Play**. The web page starts by itself, and the first tap turns the sound on.
 2. Leave them to it for a bit.
 3. Ask for something with the buttons or the keyboard, from everyone or just one person. **Firmness** is how hard you ask. Ask too firmly and they get cross.
 4. Change the **House rules** to set how obedient, sociable or bad-tempered they are.
@@ -88,14 +92,15 @@ Found a bug, or has somebody walked through a wall? [Open an issue](https://gith
 If you know the music these houses borrow from, corrections are very welcome.
 
 ## Credits
-- Slàinte: the twelve tunes are traditional, with no known composer. Dream: after the work of La Monte Young, who has no connection with this. Nothing of his is quoted. Beatnik: the tunes and the poems were written by Claude for this, and it's nobody else's fault.
-- Ravi and Otto: the ragas, talas, maqamat and rhythms are traditional. The sounds are all made in code, with no recordings.
+- Slàinte: the twelve tunes are traditional, with no known composer. Dream: after the work of La Monte Young, who has no connection with this. Nothing of his is quoted. Beatnik: the tunes and the poems were written by Claude for this, and it's nobody else's fault. Mud and Metal: every song, riff and name was made up for this. Mud is after Muddy Waters and the Chicago blues of the 1950s, and quotes none of it.
+- Ravi and Otto: the ragas, talas, maqamat and rhythms are traditional. The tunes are made up as they go along.
 - Goldberg ground: string quartet score by Moulun Stéphane, Mutopia Project (CC0). One missing sharp in canon 12 put back.
 - Goldberg Variations: notes taken from scores by Hajo Dezelski, and Benjamin D. Esham for variation 18, Mutopia Project ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). Grace notes left out, one line each for four players.
 - Pachelbel: score by Michael Fischer v. Mollard, Mutopia Project ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Arranged for two violins, viola and cello.
 - The Art of Fugue: scores by Arnaud Gossart, Mutopia Project (CC0). Telemann: score by Moulun Stéphane, Mutopia Project (CC0).
 - The Musical Offering: read from the Bach-Gesellschaft edition of 1885. Fidelio: read from Schirmer's vocal score of 1907. Both are long out of copyright. The closing chords of the endless canons are ours.
-- Recordings: violin and double bass from VSCO 2 Community Edition, harpsichord from VCSL, both by Versilian Studios (CC0).
+- Recordings of real instruments: Versilian Studios, Karoryfer Samples, Dr Narayan Bhagawan Raikar (sitar), pattingthestar (bansuri), dio_333 (tabla) and FreePats, all CC0; a viola from the University of Iowa Musical Instrument Samples, free for any use; the drums in Metal from [CrocellKit](https://drumgizmo.org/wiki/doku.php?id=kits:crocellkit) by the DrumGizmo team ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut down; and a bagpipe from MuseScore General and Fluid (R3) under the MIT licence. A few are standing in for a relation, such as a Spanish guitar for the oud. [The full list](Resources/samples/SOURCES.md) says which.
+- The singer in Dream: the voice from Loulie Jean, another Strange Loop instrument, adapted from [MonkSynth](https://github.com/JonET/monksynth), © 2026 Jonathan Taylor ([MIT](core/loulie/LICENSE-monksynth.txt)).
 - Vorbis decoder: stb_vorbis, Sean Barrett (public domain).
 - Words at the kitchen mic: Flite, Carnegie Mellon University ([licence](docs/FLITE_LICENCE.txt)).
 - Fonts: Pixelify Sans, Rubik, IM Fell English and Alegreya Sans (SIL Open Font License, see [Resources/fonts](Resources/fonts)).

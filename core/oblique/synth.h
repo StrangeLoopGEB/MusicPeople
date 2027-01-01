@@ -1,8 +1,10 @@
-// The sounds of the Oblique house. A felt piano, a choir on tape, glass and bells, and a drone, all made here from nothing.
+// The sounds of the Oblique house. A felt piano, which is a recording, and a choir on tape, glass and bells, and a drone, all made here from nothing.
 // Each goes through a tape machine of its own that isn't quite steady, then into two shared things: a pair of tape machines
 // with one long loop of tape between them, so what's played comes back seconds later, and a very large room.
 #pragma once
 #include "house.h"
+#include "../acoustic/studio.h"
+#include "../acoustic/takes.h"
 #include <array>
 #include <vector>
 
@@ -26,8 +28,8 @@ struct Shape
 /** A struck or stroked thing: a handful of partials, each dying at its own rate. Piano, electric piano, bells and bowed glass are all this. */
 struct Struck
 {
-    static constexpr int kPartials = 8; Shape s; float c[kPartials] = {}, q[kPartials] = {}, amp[kPartials] = {}, fall[kPartials] = {}, hz[kPartials] = {}, rc[kPartials] = {}, rs[kPartials] = {}; int n = 0, age = 0; float knock = 0, knockFall = 0, knockLp = 0, wow = 0, bend = 0, bendTo = 0, ph = 0, pan = 0, gain = 1; Hiss h;
-    void start (const Event& e, float secs, float sr, uint32_t seed)
+    static constexpr int kPartials = 8; Shape s; float c[kPartials] = {}, q[kPartials] = {}, amp[kPartials] = {}, fall[kPartials] = {}, hz[kPartials] = {}, rc[kPartials] = {}, rs[kPartials] = {}; int n = 0, age = 0; float knock = 0, knockFall = 0, knockLp = 0, wow = 0, bend = 0, bendTo = 0, ph = 0, pan = 0, gain = 1; Hiss h; const acoustic::Zone* z = nullptr; const int16_t* d = nullptr; double pos = 0, inc = 1; float f1 = 0, f2 = 0, felt = 1;      // a real piano, with a strip of felt in the way
+    void start (const Event& e, float secs, float sr, uint32_t seed, const int16_t* piano)
     {
         const bool nell = e.who == Nell; const float f = midiHz (e.note), v = e.vel / 127.0f, br = e.bright; h.s = seed | 1; age = 0; wow = e.wow; bend = e.bend; ph = h.tick() * 3; pan = std::clamp (((float) e.note - (nell ? 80.0f : 70.0f)) / 34.0f, -0.8f, 0.8f) * (nell ? -1.0f : 1.0f);
         static constexpr float ratio[4][kPartials] = { { 1, 2, 3, 4, 5, 6, 7, 1.0021f }, { 1, 2, 1.0016f, 3, 7.02f, 14.1f, 0, 0 }, { 1, 2.003f, 2.756f, 4.07f, 5.404f, 1.0032f, 8.93f, 0 }, { 1, 1.0041f, 2.32f, 4.25f, 2.324f, 0, 0, 0 } };
@@ -39,13 +41,14 @@ struct Struck
             hz[n] = x; amp[n] = a; c[n] = std::sin (p); q[n] = std::cos (p); const float t = e.back ? 60.0f : kind == 1 && r > 6 ? 0.35f : life / (0.75f + 0.25f * r * (kind == 2 ? 1.5f : 1.0f)); fall[n] = std::exp (-1 / (t * 0.45f * sr)); sum += a; ++n;
         }
         gain = std::pow (v, 1.4f) / std::sqrt (sum) * (kind == 0 ? 0.62f : kind == 1 ? 0.5f : kind == 2 ? 0.26f : 0.24f); knock = e.back || kind > 1 ? 0.0f : 0.10f * v * (kind == 0 ? 1.0f : 0.4f); knockFall = std::exp (-1 / (0.012f * sr)); knockLp = 0;
+        if (kind == 0 && ! e.back && piano != nullptr) { float near_ = 1e9f; for (auto& t : acoustic::kZone) if (t.ins == acoustic::iPiano && std::abs (t.root - (float) e.note) < near_) { near_ = std::abs (t.root - (float) e.note); z = &t; } d = piano + z->at; pos = 0; f1 = f2 = 0; felt = 1 - std::exp (-kTau * (420 + 2600 * br + 1500 * v * v) / sr); gain = 2.6f * std::pow (v, 1.3f); knock *= 0.25f; }
         s.start (kind == 3 ? 0.9f + 1.2f * e.soft : 0.004f + (kind == 0 ? 0.006f : 0.001f) + 0.5f * e.soft, kind == 0 ? 1.4f : kind == 1 ? 1.1f : kind == 2 ? 5.0f : 2.2f, secs, e.back, sr); turn (sr);
     }
-    void turn (float sr) { ph += 32 / sr; const float semis = bend * std::exp (-ph * 0.6f) + wow * (0.5f * std::sin (ph * 5.1f) + 0.22f * std::sin (ph * 17.3f)) + 0.02f * std::sin (ph * 2.3f), m = kTau / sr * std::exp2 (semis / 12); for (int i = 0; i < n; ++i) { const float w = std::min (3.0f, hz[i] * m); rc[i] = std::cos (w); rs[i] = std::sin (w); } }
+    void turn (float sr) { ph += 32 / sr; const float semis = bend * std::exp (-ph * 0.6f) + wow * (0.5f * std::sin (ph * 5.1f) + 0.22f * std::sin (ph * 17.3f)) + 0.02f * std::sin (ph * 2.3f), m = kTau / sr * std::exp2 (semis / 12); for (int i = 0; i < n; ++i) { const float w = std::min (3.0f, hz[i] * m); rc[i] = std::cos (w); rs[i] = std::sin (w); } if (z) inc = 44100 / sr * std::exp2 (((double) std::log2 (hz[0] / 440) * 12 + 69 - z->root + semis) / 12); }
     float tick (float sr)
     {
         if ((++age & 31) == 0) { turn (sr); if ((age & 1023) == 0) for (int i = 0; i < n; ++i) { const float g = 1.5f - 0.5f * (c[i] * c[i] + q[i] * q[i]); c[i] *= g; q[i] *= g; } }
-        float x = 0; for (int i = 0; i < n; ++i) { const float a = c[i] * rc[i] + q[i] * rs[i], b = q[i] * rc[i] - c[i] * rs[i]; c[i] = a; q[i] = b; amp[i] *= fall[i]; x += a * amp[i]; }
+        float x = 0; if (z) { const int i = (int) pos; if (i < z->len - 4) { const float f = (float) (pos - i), a = d[i > 0 ? i - 1 : 0], b = d[i], g = d[i + 1], k = d[i + 2], y = (b + 0.5f * f * (g - a + f * (2 * a - 5 * b + 4 * g - k + f * (3 * (b - g) + k - a)))) * (1.2f / 32768); pos += inc; f1 += felt * (y - f1); f2 += felt * (f1 - f2); x = f2; } } else for (int i = 0; i < n; ++i) { const float a = c[i] * rc[i] + q[i] * rs[i], b = q[i] * rc[i] - c[i] * rs[i]; c[i] = a; q[i] = b; amp[i] *= fall[i]; x += a * amp[i]; }
         if (knock > 1e-5f) { knockLp += 0.09f * (h.tick() - knockLp); x += knockLp * knock * 8; knock *= knockFall; } return x * s.tick() * gain;
     }
 };
@@ -171,9 +174,10 @@ class Band
 {
 public:
     float level[kParts] = { 1, 1, 1, 1, 1 }, out = 1, wear = 0.3f, room = 0.5f, loop = 0.5f /* how much goes round the long tape */, up = 0 /* in space */, dark = 0, open = 0; bool split = false; const float* ext[5][2] = {};
+    const int16_t* piano = nullptr;
     void prepare (double rate)
     {
-        sr = (float) rate; for (auto& v : struck) v = Struck(); for (auto& v : sung) v = Sung(); for (auto& v : drone) v = Drone(); for (int i = 0; i < 4; ++i) { tape[i] = Tape(); tape[i].prepare (sr, 1000003u * (uint32_t) (i + 1)); lv[i] = level[i]; } lv[4] = level[4];
+        sr = (float) rate; piano = acoustic::Studio::need (acoustic::pPiano); for (auto& v : struck) v = Struck(); for (auto& v : sung) v = Sung(); for (auto& v : drone) v = Drone(); for (int i = 0; i < 4; ++i) { tape[i] = Tape(); tape[i].prepare (sr, 1000003u * (uint32_t) (i + 1)); lv[i] = level[i]; } lv[4] = level[4];
         shore = Shore(); delay.prepare (sr); vast.prepare (sr); shore.prepare (sr); for (auto& k : own) for (auto& l : k) l.set (0); for (auto& k : late) for (auto& l : k) l.set (0); og = out; lim = 1; wr = wear; rm = room; lp = loop; u = up; seaNow = 1;
     }
     int latency() const { return total; } int builtInLatency() const { return 0; }
@@ -182,7 +186,7 @@ public:
     {
         if (e.fx) { shore.on (e, perStep); return; } const float secs = std::max (0.05f, e.len * perStep / sr); const uint32_t seed = (uint32_t) e.step * 2654435761u + e.note * 7919u + e.who;
         auto spare = [] (auto& all) -> decltype (all[0])& { size_t best = 0; float least = 1e9f; for (size_t i = 0; i < all.size(); ++i) { if (! all[i].s.on) return all[i]; const float w = all[i].s.env + (all[i].s.to > 0 ? 1.0f : 0.0f); if (w < least) { least = w; best = i; } } return all[best]; };
-        if (e.who == Hilda || e.who == Nell) { auto& v = spare (struck); v = Struck(); v.start (e, secs, sr, seed); who[(size_t) (&v - struck.data())] = e.who; } else if (e.who == Aidan) spare (sung).start (e, secs, sr, seed); else spare (drone).start (e, secs, sr, seed);
+        if (e.who == Hilda || e.who == Nell) { auto& v = spare (struck); v = Struck(); v.start (e, secs, sr, seed, piano); who[(size_t) (&v - struck.data())] = e.who; } else if (e.who == Aidan) spare (sung).start (e, secs, sr, seed); else spare (drone).start (e, secs, sr, seed);
     }
     void quiet() { for (auto& v : struck) v.s.stop (0.5f, sr); for (auto& v : sung) v.s.stop (0.6f, sr); for (auto& v : drone) v.s.stop (0.8f, sr); shore.quiet(); }
     /** o[0] is the mix; o[1..5] are the people and the shore on their own, before the shared tape and room. */

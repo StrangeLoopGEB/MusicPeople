@@ -13,6 +13,9 @@ struct Mood { float bored = 0, cross = 0; bool sounding = false, mad = false; };
 /** What goes on someone's card. steps: 16 bars. Otherwise a small score: marks of x, width, height (0 to 1), kind (0 theirs, 1 fainter, 2 faintest, 3 a playhead), and whether it's lit. */
 struct Strip { bool steps = false; int now = -1; float v[16] = {}; float at = -1; struct Mark { float x, w, y; int kind; bool lit; }; std::vector<Mark> marks; };
 
+/** A card being turned over, large enough to read. x, y: its middle. size: 1 is full size. turn: -1 shows the back, 1 the face, and between them it's edge on. fx, fy: whose hand it came from. */
+struct Card { bool on = false; pix::String text, head; float x = 0, y = 0, size = 1, turn = 1, fx = 0, fy = 0; };
+
 class Picture
 {
 public:
@@ -33,7 +36,7 @@ public:
     virtual int click (float x, float y) const { (void) x; (void) y; return -1; }   // the ask for whatever isn't a person there, or -1
     virtual int offer() const { return -1; }                                  // if you're holding something: the ask that hands it to whoever is clicked
     virtual pix::String offered() const { return {}; }                        // and what it is
-    virtual pix::String card (float& fresh) const { fresh = 0; return {}; }   // the last card drawn; fresh is 1 as it's turned over, falling to 0
+    virtual Card card() const { return {}; }                                  // a card being turned over
 
 protected:
     struct At { float x = -1, y = 0; };
@@ -41,8 +44,8 @@ protected:
     pix::Image bg { 410, 246 }; double t = 0, last = 0;
     double pass (double ms) { const double now = ms / 1000, dt = last > 0 ? std::clamp (now - last, 0.0, 0.1) : 0.0; last = now; t += dt; return dt; }
 };
-std::unique_ptr<Picture> dancePicture(); std::unique_ptr<Picture> goldbergPicture(); std::unique_ptr<Picture> obliquePicture(); std::unique_ptr<Picture> raviPicture(); std::unique_ptr<Picture> ottoPicture(); std::unique_ptr<Picture> slaintePicture(); std::unique_ptr<Picture> dreamPicture(); std::unique_ptr<Picture> beatnikPicture(); std::unique_ptr<Picture> vegaPicture();
-inline std::unique_ptr<Picture> pictureOf (int i) { return i == 0 ? dancePicture() : i == 1 ? goldbergPicture() : i == 2 ? obliquePicture() : i == 3 ? raviPicture() : i == 4 ? ottoPicture() : i == 5 ? slaintePicture() : i == 6 ? dreamPicture() : i == 7 ? beatnikPicture() : vegaPicture(); }
+std::unique_ptr<Picture> dancePicture(); std::unique_ptr<Picture> goldbergPicture(); std::unique_ptr<Picture> obliquePicture(); std::unique_ptr<Picture> raviPicture(); std::unique_ptr<Picture> ottoPicture(); std::unique_ptr<Picture> slaintePicture(); std::unique_ptr<Picture> dreamPicture(); std::unique_ptr<Picture> beatnikPicture(); std::unique_ptr<Picture> vegaPicture(); std::unique_ptr<Picture> mudPicture(); std::unique_ptr<Picture> metalPicture();
+inline std::unique_ptr<Picture> pictureOf (int i) { return i == 0 ? dancePicture() : i == 1 ? goldbergPicture() : i == 2 ? obliquePicture() : i == 3 ? raviPicture() : i == 4 ? ottoPicture() : i == 5 ? slaintePicture() : i == 6 ? dreamPicture() : i == 7 ? beatnikPicture() : i == 8 ? vegaPicture() : i == 9 ? mudPicture() : metalPicture(); }
 
 inline const char* feeling (float b) { return b > 0.6f ? "best pals" : b > 0.2f ? "friends" : b > -0.2f ? "get along" : b > -0.6f ? "not keen" : "can't stand each other"; }
 } // namespace mp

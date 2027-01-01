@@ -4,6 +4,7 @@
 // to finish. Everyone who has a tune plays the same tune, each in their own way, and fills the gap at the end of a line. The tunes are made up
 // as they go along, from the shapes such tunes have: a small figure stepped down the scale, a half close on the maqam's second centre, a full close at home.
 #pragma once
+#include "../acoustic/takes.h"
 #include "../acoustic/household.h"
 
 namespace otto
@@ -37,6 +38,7 @@ enum { vVerse, vHigh, vRefrain, vAway /* in another maqam */, kLines };
 class House : public Household<House>
 {
 public:
+    static constexpr uint32_t kRecorded = 1u << pOtto;      // the recordings it plays
     int maqam = 0, iqa = 0, part = oTaqsim, since = 0, until = 8, sam = 0, laps = 0, nth = 0 /* where in the set */, place = 0 /* in the running order of the tune */, len = 32 /* of a line, in steps */, lineAt = 0, cur = vRefrain, lead = Yusuf, keyRule = -1, turns = 0, claim = 0, breaks = 0; char order_[16] = {}; Line line[kLines]; int8_t theme[8] = {}; int nTheme = 0; float high = 0; bool half = false /* home is a quarter tone flat of the note it's named for */; int8_t heard[6] = {}; int nHeard = 0;
 
     static const Cast* cast() { return kCast; } static bool carries (int i) { return i < Tarek; } static bool solos (int) { return true; }

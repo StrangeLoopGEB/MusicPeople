@@ -31,7 +31,7 @@ const Info& vegaInfo()
             { "house", "Kind of night", kPick, inHidden, 0, 3, 0, "First landing|Long watch|The laboratory|Total meltdown", "" },
             { "lev0", "Mrs Pym level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev1", "Skip level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev2", "Zib level", kKnob, inLevels, 0, 100, 72, "db40", "" }, { "lev3", "Dial level", kKnob, inLevels, 0, 100, 72, "db40", "" },
             { "mute0", "Mrs Pym mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute1", "Skip mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute2", "Zib mute", kFlag, inMutes, 0, 1, 0, "", "" }, { "mute3", "Dial mute", kFlag, inMutes, 0, 1, 0, "", "" },
-            { "guests", "Visitors", kKnob, inRules, 0, 100, 60, "guests", "How many of the rocket's crew may drop in. They drink, take readings, keep an eye on the tiger and go for the broom when it's needed." },
+            { "guests", "Visitors", kKnob, inRules, 0, 100, 60, "guests", "How many of the rocket's crew may drop in. They mix cocktails, take readings, keep an eye on the tiger and go for the broom when it's needed." },
         },
         {
             { "New scene", acoustic::qNew, 24, "Surge, stop, and start another scene. It takes two of them to agree." }, { "Busier", acoustic::qLively, 26, "Do more, and get to the end of the scene sooner." }, { "Calmer", acoustic::qCalm, 28, "Ease off for a while." }, { "Take five", acoustic::qBreak, 29, "Go and have a break. Somebody has to keep the circuits running, so they can't all go at once." },

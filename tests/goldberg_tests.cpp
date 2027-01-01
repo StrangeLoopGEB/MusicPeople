@@ -58,7 +58,7 @@ static float answers (const Canon& c, int a, int b, int delay, int sign, int slo
 }
 int main (int argc, char** argv)
 {
-    const std::string dir = argc > 1 && argv[1][0] != '-' ? argv[1] : SAMPLE_DIR; auto v = file (dir + "/violin.ogg"), b = file (dir + "/bass.ogg"), hk = file (dir + "/keys.ogg"); bank = Bank::open (v.data(), (int) v.size(), b.data(), (int) b.size(), hk.data(), (int) hk.size()); check (bank->ok(), "the recordings load from " + dir);
+    const std::string dir = argc > 1 && argv[1][0] != '-' ? argv[1] : SAMPLE_DIR; auto v = file (dir + "/violin.ogg"), a = file (dir + "/viola.ogg"), b = file (dir + "/cello.ogg"), hk = file (dir + "/keys.ogg"); bank = Bank::open (v.data(), (int) v.size(), a.data(), (int) a.size(), b.data(), (int) b.size(), hk.data(), (int) hk.size()); check (bank->ok(), "the recordings load from " + dir);
     if (! bank->ok()) { std::printf ("%d checks, %d failed\n", checks, fails); return 1; }
     Rules k; auto none = std::make_unique<Log>(); auto log = std::make_unique<Log>();
     { Rng g; g.seed (3); for (int s = 40; s < 5000; s += g.i (20, 90)) log->add ({ s, (uint8_t) g.i (0, kAsks - 1), (uint8_t) g.i (1, 15), (uint8_t) g.i (40, 70), (uint8_t) g.i (20, 127), (uint8_t) (s & 1) }); }
